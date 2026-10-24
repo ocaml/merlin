@@ -91,6 +91,7 @@ let () =
     { mode = "ocaml";
       is_default = true;
       kind = Implementation;
+      counterpart = Some "/workspace/lib/foo.mli";
       directives = directives "_build/default/.foo.objs/byte"
     }
   in
@@ -98,6 +99,7 @@ let () =
     { mode = "melange";
       is_default = false;
       kind = Implementation;
+      counterpart = Some "/workspace/lib/foo.melange.mli";
       directives = directives "_build/default/.foo.objs/melange"
     }
   in

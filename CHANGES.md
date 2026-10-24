@@ -6,6 +6,7 @@ unreleased
       avoid exceeding command-line length limits
 
   + merlin library
+    - Include optional counterpart paths in file configurations.
     - Add the File-Configurations request to the configuration protocol.
     - Add a codec for per-mode file-configuration responses.
     - Fix hover and destruct in presence of `_` pattern for multi-arguments constructor (#2149 fixes #1792)
