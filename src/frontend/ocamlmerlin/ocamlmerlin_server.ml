@@ -26,14 +26,20 @@ module Server = struct
               Printf.eprintf "bad command: got %s\n%!" line;
               raise Exit
           in
+          let file =
+            if Filename.is_relative file then Filename.concat wd file else file
+          in
+          let file_ic = In_channel.open_text file in
           let _ =
-            New_merlin.run ~source_file:file ~new_env:(Some environ) (Some wd)
-              args
+            Fun.protect
+              ~finally:(fun () -> In_channel.close file_ic)
+              (fun () ->
+                New_merlin.run ~new_env:(Some environ) (Some wd) file_ic args)
           in
           loop ()
       in
       Fun.protect ~finally:(fun () -> In_channel.close ic) loop
-    | args -> New_merlin.run ~new_env:(Some environ) (Some wd) args
+    | args -> New_merlin.run ~new_env:(Some environ) (Some wd) stdin args
 
   let process_client client =
     let context = client.Os_ipc.context in
@@ -93,7 +99,7 @@ let main () =
   (* Setup env for extensions *)
   Unix.putenv "__MERLIN_MASTER_PID" (string_of_int (Unix.getpid ()));
   match List.tl (Array.to_list Sys.argv) with
-  | "single" :: args -> exit (New_merlin.run ~new_env:None None args)
+  | "single" :: args -> exit (New_merlin.run ~new_env:None None stdin args)
   | "old-protocol" :: args -> Old_merlin.run args
   | [ "server"; socket_path; socket_fd ] -> Server.start socket_path socket_fd
   | ("-help" | "--help" | "-h" | "server") :: _ ->

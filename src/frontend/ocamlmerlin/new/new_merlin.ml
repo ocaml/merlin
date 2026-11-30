@@ -49,7 +49,7 @@ let commands_help () =
 
 let run =
   let query_num = ref (-1) in
-  fun ~source_file -> function
+  fun ic -> function
     | [] ->
       usage ();
       1
@@ -109,13 +109,7 @@ let run =
                 (float_of_int (60 * Mconfig.(config.merlin.cache_lifespan)))
               ();
             File_id.with_cache @@ fun () ->
-            let source =
-              match source_file with
-              | Some file ->
-                Msource.make
-                  (In_channel.with_open_text file Misc.string_of_file)
-              | None -> Msource.make (Misc.string_of_file stdin)
-            in
+            let source = Msource.make (Misc.string_of_file ic) in
             let pipeline = Mpipeline.make config source in
             let json =
               let class_, message =
@@ -192,7 +186,7 @@ let with_wd ~wd ~old_wd f args =
       old_wd;
     f args
 
-let run ?source_file ~new_env wd args =
+let run ~new_env wd ic args =
   begin match new_env with
   | Some env ->
     Os_ipc.merlin_set_environ env;
@@ -202,10 +196,10 @@ let run ?source_file ~new_env wd args =
   let old_wd = Sys.getcwd () in
   let run args () =
     match wd with
-    | Some wd -> with_wd ~wd ~old_wd (run ~source_file) args
+    | Some wd -> with_wd ~wd ~old_wd (run ic) args
     | None ->
       log ~title:"run" "No working directory specified (old wd: %S)" old_wd;
-      run ~source_file args
+      run ic args
   in
   let `Log_file_path log_file, `Log_sections sections = Log_info.get () in
   Logger.with_log_file log_file ~sections @@ run args
