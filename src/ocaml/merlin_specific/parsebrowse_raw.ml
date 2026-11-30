@@ -28,7 +28,6 @@ type node =
   | Value_description of value_description
   | Type_declaration of type_declaration
   | Type_extension of type_extension
-  | Type_kind of type_kind
   | Extension_constructor of extension_constructor
   | Label_declaration of label_declaration
   | Constructor_declaration of constructor_declaration
@@ -115,7 +114,6 @@ let node_real_loc loc0 = function
   | Class_field_kind _
   | With_constraint _
   | Class_field_name _
-  | Type_kind _
   | Dummy -> loc0
 
 let app node f acc = f node acc
@@ -388,6 +386,12 @@ and of_class_type_field_desc = function
   | Pctf_attribute _ -> id_fold
   | Pctf_extension ext -> app (Extension ext)
 
+and of_type_kind = function
+  | Ptype_abstract | Ptype_open | Ptype_external _ -> id_fold
+  | Ptype_variant cds ->
+    list_fold (fun cd -> app (Constructor_declaration cd)) cds
+  | Ptype_record lds -> list_fold of_label_declaration lds
+
 let of_node : (node, 'a) folder_generator = function
   | Hole _ | Dummy -> id_fold
   | Pattern { ppat_desc; _ } -> of_pattern_desc ppat_desc
@@ -438,12 +442,8 @@ let of_node : (node, 'a) folder_generator = function
     let of_typ_cstrs (ct1, ct2, _) = of_core_type ct1 ** of_core_type ct2 in
     option_fold of_core_type ptype_manifest
     ** list_fold of_typ_param ptype_params
-    ** app (Type_kind ptype_kind)
+    ** of_type_kind ptype_kind
     ** list_fold of_typ_cstrs ptype_constraints
-  | Type_kind (Ptype_abstract | Ptype_open | Ptype_external _) -> id_fold
-  | Type_kind (Ptype_variant cds) ->
-    list_fold (fun cd -> app (Constructor_declaration cd)) cds
-  | Type_kind (Ptype_record lds) -> list_fold of_label_declaration lds
   | Type_extension { ptyext_params; ptyext_constructors } ->
     list_fold of_typ_param ptyext_params
     ** list_fold (fun ec -> app (Extension_constructor ec)) ptyext_constructors
