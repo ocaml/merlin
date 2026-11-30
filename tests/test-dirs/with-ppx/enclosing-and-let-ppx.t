@@ -74,10 +74,6 @@
   let _ =
     [%map let () = () and () = () in ()]···
 
-FIXME: [merlin.loc_stack] attributes are not stripped from the parsetree that
-[expand-ppx] prints, so every parenthesised expression, pattern and type shows
-up annotated in the expansion:
-
   $ cat >main.ml <<EOF
   > module Let_syntax = struct
   >   let map x ~f = f x
@@ -103,9 +99,7 @@ up annotated in the expansion:
   {
     "class": "return",
     "value": {
-      "code": "Let_syntax.map ((5)[@merlin.loc_stack ])
-    ~f:(fun ((x)[@merlin.loc_stack ]) -> ((x)
-          [@merlin.loc ][@merlin.loc_stack ]))",
+      "code": "Let_syntax.map 5 ~f:(fun x -> ((x)[@merlin.loc ]))",
       "deriver": {
         "start": {
           "line": 7,
