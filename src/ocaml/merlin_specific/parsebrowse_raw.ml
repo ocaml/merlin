@@ -101,7 +101,7 @@ let node_real_loc loc0 = function
   | Include_declaration { pincl_loc = loc }
   | Open_description { popen_loc = loc }
   | Open_declaration { popen_loc = loc }
-  | Binding_op { pbop_loc = loc } -> loc
+  | Binding_op { pbop_op = { loc } } -> loc
   | Module_type_declaration_name { pmtd_name = { loc } } -> loc
   | Module_declaration_name { pmd_name = { loc } }
   | Constraint (_, _, loc)
@@ -154,9 +154,6 @@ let of_constructor_arguments = function
   | Pcstr_tuple cts -> list_fold of_core_type cts
   | Pcstr_record lbls -> list_fold of_label_declaration lbls
 
-(* TODO PEC: this probably should be changed because the loc of Binding_op has
-   changed compared to the typedtree version (or we should be more faithful to
-   the typedtree version) *)
 let of_bop ({ pbop_exp; pbop_pat } as bop) =
   app (Binding_op bop) ** of_expression pbop_exp ** of_pattern pbop_pat
 
@@ -213,6 +210,10 @@ and of_function_body = function
 and of_method_call obj meth (f : _ updater) acc =
   app (Method_call (obj, meth)) f acc
 
+and of_type_constraint = function
+  | Pconstraint ct -> of_core_type ct
+  | Pcoerce (cto, ct) -> option_fold of_core_type cto ** of_core_type ct
+
 and of_expression_desc loc = function
   | Pexp_ident _ | Pexp_constant _
   | Pexp_variant (_, None)
@@ -221,9 +222,10 @@ and of_expression_desc loc = function
     when String.equal txt Ast_helper.hole_txt -> app (Hole loc)
   | Pexp_new lid -> app (Exp_new_class_name lid)
   | Pexp_let (_, vbs, e) -> of_expression e ** list_fold of_value_binding vbs
-  | Pexp_function (params, _, body) ->
-    (* TODO PEC: type constraints, what is it? *)
-    list_fold of_function_param params ** of_function_body body
+  | Pexp_function (params, tco, body) ->
+    list_fold of_function_param params
+    ** option_fold of_type_constraint tco
+    ** of_function_body body
   | Pexp_apply (e, ls) ->
     of_expression e ** list_fold (fun (_, e) -> of_expression e) ls
   | Pexp_match (e, cs) -> of_expression e ** list_fold of_case cs
@@ -254,9 +256,7 @@ and of_expression_desc loc = function
     of_expression e ** of_method_call e meth (* TODO ulysse CHECK*)
   | Pexp_override ls -> list_fold (fun (_, e) -> of_expression e) ls
   | Pexp_object cs -> app (Class_structure cs)
-  | Pexp_pack (me, _) ->
-    (* TODO PEC what about the second argument package_type ?*)
-    of_module_expr me
+  | Pexp_pack (me, pto) -> of_module_expr me ** option_fold of_package_type pto
   | Pexp_unreachable -> id_fold
   | Pexp_letop { let_; ands; body; _ } ->
     let bindops = let_ :: ands in
@@ -490,9 +490,7 @@ let of_node : (node, 'a) folder_generator = function
   | Extension (_, PTyp ct) -> of_core_type ct
   | Extension (_, PPat (pat, exp_opt)) ->
     of_pattern pat ** option_fold of_expression exp_opt
-  | Constraint (e, Pconstraint ct, _) -> of_expression e ** of_core_type ct
-  | Constraint (e, Pcoerce (ctopt, ct), _) ->
-    of_expression e ** option_fold of_core_type ctopt ** of_core_type ct
+  | Constraint (e, ct, _) -> of_expression e ** of_type_constraint ct
 
 let fold_node f node acc = of_node node f acc
 
