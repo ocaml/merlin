@@ -5,7 +5,41 @@ module Server = struct
   let process_request { Os_ipc.wd; environ; argv; context = _ } =
     match Array.to_list argv with
     | "stop-server" :: _ -> raise Exit
-    | args -> New_merlin.run ~new_env:(Some environ) (Some wd) args
+    | "batch" :: path :: _args ->
+      let p =
+        if Filename.is_relative path then Filename.concat wd path else path
+      in
+      let ic = In_channel.open_text p in
+      let rec loop () =
+        match In_channel.input_line ic with
+        | None -> raise Exit
+        | Some line ->
+          let args, file =
+            match Std.Shell.split_command line with
+            | _merlin :: _mode :: rest -> (
+              match List.rev rest with
+              | file :: "<" :: rev_args -> (List.rev rev_args, file)
+              | _ ->
+                Printf.eprintf "expected a command but got: %s\n%!" line;
+                raise Exit)
+            | _ ->
+              Printf.eprintf "bad command: got %s\n%!" line;
+              raise Exit
+          in
+          let file =
+            if Filename.is_relative file then Filename.concat wd file else file
+          in
+          let file_ic = In_channel.open_text file in
+          let _ =
+            Fun.protect
+              ~finally:(fun () -> In_channel.close file_ic)
+              (fun () ->
+                New_merlin.run ~new_env:(Some environ) (Some wd) file_ic args)
+          in
+          loop ()
+      in
+      Fun.protect ~finally:(fun () -> In_channel.close ic) loop
+    | args -> New_merlin.run ~new_env:(Some environ) (Some wd) stdin args
 
   let process_client client =
     let context = client.Os_ipc.context in
@@ -65,7 +99,7 @@ let main () =
   (* Setup env for extensions *)
   Unix.putenv "__MERLIN_MASTER_PID" (string_of_int (Unix.getpid ()));
   match List.tl (Array.to_list Sys.argv) with
-  | "single" :: args -> exit (New_merlin.run ~new_env:None None args)
+  | "single" :: args -> exit (New_merlin.run ~new_env:None None stdin args)
   | "old-protocol" :: args -> Old_merlin.run args
   | [ "server"; socket_path; socket_fd ] -> Server.start socket_path socket_fd
   | ("-help" | "--help" | "-h" | "server") :: _ ->
