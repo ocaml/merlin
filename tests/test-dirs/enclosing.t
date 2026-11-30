@@ -519,14 +519,16 @@ Nesting yields intermediate ranges:
 
   $ $MERLIN single enclosing -position 1:12 -filename main.ml <main.ml | jq .value | extract_ranges main.ml
   ---------- Range 0 ----------
-          ···(x)···
+           ···x···
   ---------- Range 1 ----------
-         ···((x))···
+          ···(x)···
   ---------- Range 2 ----------
-         ···((x)) + 1···
+         ···((x))···
   ---------- Range 3 ----------
-     ···x = ((x)) + 1···
+         ···((x)) + 1···
   ---------- Range 4 ----------
+     ···x = ((x)) + 1···
+  ---------- Range 5 ----------
   let f x = ((x)) + 1···
 
 Also when the parenthesised expression is not a leaf:
@@ -672,12 +674,14 @@ Patterns also need intermediate ranges for parenthesis
 
   $ $MERLIN single enclosing -position 1:9 -filename main.ml <main.ml | jq .value | extract_ranges main.ml
   ---------- Range 0 ----------
-      ···(x)···
+       ···x···
   ---------- Range 1 ----------
-     ···((x))···
+      ···(x)···
   ---------- Range 2 ----------
-     ···((x)) = x···
+     ···((x))···
   ---------- Range 3 ----------
+     ···((x)) = x···
+  ---------- Range 4 ----------
   let f ((x)) = x···
 
 Core types also need intermediate ranges for parenthesis
@@ -688,14 +692,16 @@ Core types also need intermediate ranges for parenthesis
 
   $ $MERLIN single enclosing -position 1:13 -filename main.ml <main.ml | jq .value | extract_ranges main.ml
   ---------- Range 0 ----------
-           ···(int)···
+            ···int···
   ---------- Range 1 ----------
-          ···((int))···
+           ···(int)···
   ---------- Range 2 ----------
-     ···(x : ((int)))···
+          ···((int))···
   ---------- Range 3 ----------
-     ···(x : ((int))) = x···
+     ···(x : ((int)))···
   ---------- Range 4 ----------
+     ···(x : ((int))) = x···
+  ---------- Range 5 ----------
   let f (x : ((int))) = x···
 
 Splitting a node that is itself parenthesised uses the location with

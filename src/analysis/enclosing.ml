@@ -83,7 +83,7 @@ let rec go_down_right acc ~current_loc (expr : Parsetree.expression) =
     let go right_expr =
       (* The location without [begin ... end] or parenthesis delimiters. *)
       let undelimited_loc =
-        match expr.pexp_loc_stack with
+        match List.rev expr.pexp_loc_stack with
         | [] -> Some expr.pexp_loc
         | innermost :: _ ->
           (* If we are in a delimited environment, and we don't come from below,
@@ -145,7 +145,7 @@ let add_intermediate_locs (current_loc, acc) locs =
 
 let with_loc_stack ~current_loc acc loc_stack node =
   let node_loc = Pmbrowse.node_loc node in
-  let node_locs = loc_stack @ [ node_loc ] in
+  let node_locs = List.rev @@ (node_loc :: loc_stack) in
   (* Exclude locations not fully containing current_loc. This is to avoid when
        the cursor is eg on a closing parenthesis, including the innermost
        location would not take the closing parenthesis. *)
