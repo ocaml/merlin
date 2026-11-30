@@ -56,7 +56,7 @@ type node =
   | Class_field_name of class_field
   | Exp_new_class_name of Longident.t Location.loc
   | Extension of extension
-  | Constraint of expression * type_constraint
+  | Constraint of expression * type_constraint * Location.t
 
 [@@@ocaml.warning "-9"]
 
@@ -102,6 +102,7 @@ let node_real_loc loc0 = function
   | Binding_op { pbop_loc = loc } -> loc
   | Module_type_declaration_name { pmtd_name = { loc } } -> loc
   | Module_declaration_name { pmd_name = { loc } }
+  | Constraint (_, _, loc)
   | Module_binding_name { pmb_name = { loc } } -> loc
   | Extension _
   | Structure _
@@ -112,7 +113,6 @@ let node_real_loc loc0 = function
   | Class_field_kind _
   | With_constraint _
   | Class_field_name _
-  | Constraint _
   | Type_kind _
   | Dummy -> loc0
 
@@ -211,7 +211,7 @@ and of_function_body = function
 and of_method_call obj meth (f : _ updater) acc =
   app (Method_call (obj, meth)) f acc
 
-and of_expression_desc = function
+and of_expression_desc loc = function
   | Pexp_ident _ | Pexp_constant _
   | Pexp_variant (_, None)
   | Pexp_construct (_, None) -> id_fold
@@ -262,9 +262,9 @@ and of_expression_desc = function
   | Pexp_struct_item ({ pstr_desc }, e) ->
     of_structure_item_desc pstr_desc ** of_expression e
   | Pexp_extension ext -> app (Extension ext)
-  | Pexp_constraint (e, ct) -> app (Constraint (e, Pconstraint ct))
+  | Pexp_constraint (e, ct) -> app (Constraint (e, Pconstraint ct, loc))
   | Pexp_poly (e, ctopt) -> of_expression e ** option_fold of_core_type ctopt
-  | Pexp_coerce (e, ctopt, ct) -> app (Constraint (e, Pcoerce (ctopt, ct)))
+  | Pexp_coerce (e, ctopt, ct) -> app (Constraint (e, Pcoerce (ctopt, ct), loc))
   | Pexp_newtype (_, e) -> of_expression e
 
 and of_structure_item_desc = function
@@ -389,7 +389,8 @@ and of_class_type_field_desc = function
 let of_node : (node, 'a) folder_generator = function
   | Dummy -> id_fold
   | Pattern { ppat_desc; _ } -> of_pattern_desc ppat_desc
-  | Expression { pexp_desc; _ } -> of_expression_desc pexp_desc
+  | Expression { pexp_desc; pexp_loc; _ } ->
+    of_expression_desc pexp_loc pexp_desc
   | Case { pc_lhs; pc_guard; pc_rhs } ->
     of_pattern pc_lhs ** of_expression pc_rhs
     ** option_fold of_expression pc_guard
@@ -487,8 +488,8 @@ let of_node : (node, 'a) folder_generator = function
   | Extension (_, PTyp ct) -> of_core_type ct
   | Extension (_, PPat (pat, exp_opt)) ->
     of_pattern pat ** option_fold of_expression exp_opt
-  | Constraint (e, Pconstraint ct) -> of_expression e ** of_core_type ct
-  | Constraint (e, Pcoerce (ctopt, ct)) ->
+  | Constraint (e, Pconstraint ct, _) -> of_expression e ** of_core_type ct
+  | Constraint (e, Pcoerce (ctopt, ct), _) ->
     of_expression e ** option_fold of_core_type ctopt ** of_core_type ct
 
 let fold_node f node acc = of_node node f acc
