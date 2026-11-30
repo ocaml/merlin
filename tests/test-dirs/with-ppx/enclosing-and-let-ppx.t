@@ -38,13 +38,15 @@
 
   $ $MERLIN single enclosing -position 7:16 -end-position 7:16  -filename main.ml <main.ml | jq .value | extract_ranges main.ml
   ---------- Range 0 ----------
-  ··let%map () = () in···
+              ···()···
   ---------- Range 1 ----------
-  ··let%map () = () in ()···
+  ··let%map () = () in···
   ---------- Range 2 ----------
+  ··let%map () = () in ()···
+  ---------- Range 3 ----------
   let _ =
     let%map () = () in ()···
-  ---------- Range 3 ----------
+  ---------- Range 4 ----------
   module Let_syntax = struct
     let map x ~f = f x
     let both x y = x,y
@@ -58,11 +60,17 @@
 
   $ $MERLIN single enclosing -position 7:18 -end-position 7:18  -filename main_unsugared.ml <main_unsugared.ml | jq .value | extract_ranges main_unsugared.ml
   ---------- Range 0 ----------
-  ··[%map let () = () in ()]···
+                ···()···
   ---------- Range 1 ----------
+       ···let () = () in···
+  ---------- Range 2 ----------
+       ···let () = () in ()···
+  ---------- Range 3 ----------
+  ··[%map let () = () in ()]···
+  ---------- Range 4 ----------
   let _ =
     [%map let () = () in ()]···
-  ---------- Range 2 ----------
+  ---------- Range 5 ----------
   module Let_syntax = struct
     let map x ~f = f x
     let both x y = x,y

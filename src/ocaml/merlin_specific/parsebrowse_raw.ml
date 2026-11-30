@@ -102,8 +102,8 @@ let node_real_loc loc0 = function
   | Binding_op { pbop_loc = loc } -> loc
   | Module_type_declaration_name { pmtd_name = { loc } } -> loc
   | Module_declaration_name { pmd_name = { loc } }
-  | Extension ({ loc; _ }, _)
   | Module_binding_name { pmb_name = { loc } } -> loc
+  | Extension _
   | Structure _
   | Signature _
   | Case _

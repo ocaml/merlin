@@ -315,9 +315,11 @@ Extension node
 
   $ $MERLIN single enclosing -position 4:3 -end-position 4:3  -filename main.ml <main.ml | jq .value | extract_ranges main.ml
   ---------- Range 0 ----------
+  ··()···
+  ---------- Range 1 ----------
   let%test () =
     ()···
-  ---------- Range 1 ----------
+  ---------- Range 2 ----------
   let () = ()
   
   let%test () =
