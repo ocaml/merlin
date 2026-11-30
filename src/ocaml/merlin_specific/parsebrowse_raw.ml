@@ -57,10 +57,12 @@ type node =
   | Exp_new_class_name of Longident.t Location.loc
   | Extension of extension
   | Constraint of expression * type_constraint * Location.t
+  | Hole of Location.t
 
 [@@@ocaml.warning "-9"]
 
 let node_real_loc loc0 = function
+  | Hole loc
   | Expression { pexp_loc = loc }
   | Pattern { ppat_loc = loc }
   | Method_call (_, { loc })
@@ -215,8 +217,8 @@ and of_expression_desc loc = function
   | Pexp_ident _ | Pexp_constant _
   | Pexp_variant (_, None)
   | Pexp_construct (_, None) -> id_fold
-  | Pexp_extension ({ txt }, PStr []) when String.equal txt Ast_helper.hole_txt
-    -> id_fold (* TODO PEC: do we want a "hole" node? *)
+  | Pexp_extension ({ txt; loc }, PStr [])
+    when String.equal txt Ast_helper.hole_txt -> app (Hole loc)
   | Pexp_new lid -> app (Exp_new_class_name lid)
   | Pexp_let (_, vbs, e) -> of_expression e ** list_fold of_value_binding vbs
   | Pexp_function (params, _, body) ->
@@ -387,7 +389,7 @@ and of_class_type_field_desc = function
   | Pctf_extension ext -> app (Extension ext)
 
 let of_node : (node, 'a) folder_generator = function
-  | Dummy -> id_fold
+  | Hole _ | Dummy -> id_fold
   | Pattern { ppat_desc; _ } -> of_pattern_desc ppat_desc
   | Expression { pexp_desc; pexp_loc; _ } ->
     of_expression_desc pexp_loc pexp_desc
