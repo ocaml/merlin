@@ -2652,6 +2652,13 @@ let_pattern [@recovery default_pattern ()]:
   | indexop_error (qualified_dotop, expr_semi_list) { $1 }
 *)
   | metaocaml_expr { $1 }
+  | BEGIN ext = ext attrs = attributes e = seq_expr END
+    { let desc, attrs, loc_stack =
+        e.pexp_desc, (ext, attrs @ e.pexp_attributes), e.pexp_loc_stack
+      in
+      let exp = mkexp_attrs ~loc:$sloc desc attrs in
+      { exp with pexp_loc_stack = e.pexp_loc :: loc_stack }
+    }
   | simple_expr_attrs
     { let desc, attrs = $1 in
       mkexp_attrs ~loc:$sloc desc attrs }
@@ -2659,8 +2666,6 @@ let_pattern [@recovery default_pattern ()]:
       { $1 }
 ;
 %inline simple_expr_attrs:
-  | BEGIN ext = ext attrs = attributes e = seq_expr END
-      { e.pexp_desc, (ext, attrs @ e.pexp_attributes) }
   | BEGIN ext_attributes END
       { Pexp_construct (mkloc (Lident "()") (make_loc $sloc), None), $2 }
   (*

@@ -563,13 +563,15 @@ Same with [begin ... end]:
 
   $ $MERLIN single enclosing -position 2:8 -filename main.ml <main.ml | jq .value | extract_ranges main.ml
   ---------- Range 0 ----------
-  ··begin x end···
+       ···x···
   ---------- Range 1 ----------
-  ··begin x end + 1···
+  ··begin x end···
   ---------- Range 2 ----------
+  ··begin x end + 1···
+  ---------- Range 3 ----------
      ···x =
     begin x end + 1···
-  ---------- Range 3 ----------
+  ---------- Range 4 ----------
   let f x =
     begin x end + 1···
 
@@ -582,15 +584,19 @@ Both delimiters nested, in either order:
 
   $ $MERLIN single enclosing -position 2:10 -filename main.ml <main.ml | jq .value | extract_ranges main.ml
   ---------- Range 0 ----------
-  ···begin (x) end···
+         ···x···
   ---------- Range 1 ----------
-  ··(begin (x) end)···
+        ···(x)···
   ---------- Range 2 ----------
-  ··(begin (x) end) + 1···
+  ···begin (x) end···
   ---------- Range 3 ----------
+  ··(begin (x) end)···
+  ---------- Range 4 ----------
+  ··(begin (x) end) + 1···
+  ---------- Range 5 ----------
      ···x =
     (begin (x) end) + 1···
-  ---------- Range 4 ----------
+  ---------- Range 6 ----------
   let f x =
     (begin (x) end) + 1···
 
