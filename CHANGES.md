@@ -10,6 +10,7 @@ unreleased
     - Fix loading modules in some cases for `case-analysis` (#2152 fixes #1786)
     - Preserve deprecation flag in completion results (##2165 fixes #2123)
     - Fix crash on method bodies for `case-analysis` (#2164 fixes #2112)
+    - Update digest method to BLAKE128 (#2174 fixes #2173)
 
 merlin 5.9.1
 ============
