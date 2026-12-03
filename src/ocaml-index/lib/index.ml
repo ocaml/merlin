@@ -132,7 +132,7 @@ let index_of_cmt ~into ~root ~rewrite_root ~build_path ~do_not_use_cmt_loadpath
       try
         let stats = Unix.stat rooted_src in
         let source_digest =
-          if preprocessed then Some (Digest.file rooted_src)
+          if preprocessed then Some (Digest.BLAKE128.file rooted_src)
           else cmt_source_digest
         in
         let src = if rewrite_root then rooted_src else src in

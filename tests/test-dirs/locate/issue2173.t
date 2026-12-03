@@ -23,10 +23,22 @@
   > -build-path liba -source-path liba \
   > -build-path libb -source-path libb \
   > -filename main.ml < main.ml | jq .value
-  "Several source files in your path have the same name, and merlin doesn't know which is the right one: $TESTCASE_ROOT/liba/dep.ml, $TESTCASE_ROOT/libb/dep.ml"
+  {
+    "file": "$TESTCASE_ROOT/liba/dep.ml",
+    "pos": {
+      "line": 1,
+      "col": 4
+    }
+  }
 
   $ $MERLIN single locate -look-for ml -position 2:16 \
   > -build-path liba -source-path liba \
   > -build-path libb -source-path libb \
   > -filename main.ml < main.ml | jq .value
-  "Several source files in your path have the same name, and merlin doesn't know which is the right one: $TESTCASE_ROOT/liba/dep.ml, $TESTCASE_ROOT/libb/dep.ml"
+  {
+    "file": "$TESTCASE_ROOT/libb/dep.ml",
+    "pos": {
+      "line": 1,
+      "col": 4
+    }
+  }
