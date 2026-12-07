@@ -11,6 +11,7 @@ unreleased
     - Preserve deprecation flag in completion results (#2160, #2165 fixes #2123)
     - Fix crash on method bodies for `case-analysis` (#2164 fixes #2112)
     - Update digest method to BLAKE128 (#2174 fixes #2173)
+    - Fix merlinpp not removing temporary files (#1801, partly fixes #1802)
 
 merlin 5.9.1
 ============
