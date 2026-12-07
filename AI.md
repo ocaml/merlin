@@ -21,7 +21,8 @@ a direct counterpart, with entirely human-produced content.
 
 3. We ask that any human-addressed prose be written by yourself. This notably
    includes Github comments, issues and PR descriptions, but also code comments,
-   documentation and commit messages.
+   documentation and commit messages. Light edits like grammar checks are
+   acceptable.
 
 4. If a significant portion of your code has been AI-generated, this must be
    disclosed, stating which tool was used and for what.  Reviewing AI-produced
