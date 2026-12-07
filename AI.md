@@ -20,20 +20,20 @@ a direct counterpart, with entirely human-produced content.
    even if you wrote all of it.
 
 3. We ask that any human-addressed prose be written by yourself. This notably
-   includes Github comments, issues and PR descriptions, but also code comments
-   and documentation. Additionally, if a significant portion of your code has
-   been AI-generated, this must be disclosed, stating which tool was used and
-   for what.  Reviewing AI-produced code can require a different approach from
-   human-written code.  You should have an acknowledgement anyway even if
-   another *human* contributor did some of the work.
+   includes Github comments, issues and PR descriptions, but also code comments,
+   documentation and commit messages.
 
-4. Please be mindful that reviewer time is a scarce resource. Contributions
+4. If a significant portion of your code has been AI-generated, this must be
+   disclosed, stating which tool was used and for what.  Reviewing AI-produced
+   code can require a different approach from human-written code.
+
+5. Please be mindful that reviewer time is a scarce resource. Contributions
    (whether human- or AI-authored) should strive to conserve it.
 
-5. When you submit code, however it was written, you take responsibility for
+6. When you submit code, however it was written, you take responsibility for
    its provenance.
 
-6. The following are never acceptable as contributions: low-effort productions
+7. The following are never acceptable as contributions: low-effort productions
    of code that contributors do not understand; plagiarised works; hallucinated
    security reports; or experiments involving humans without their advance
    consent.
