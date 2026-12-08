@@ -58,3 +58,36 @@ For comparison, deprecated constructors and values are correctly reported.
   $ $MERLIN single complete-prefix -position 6:18 -prefix N.legacy_v \
   > -filename others.ml <others.ml | jq -c '.value.entries[] | {name, kind, deprecated}'
   {"name":"legacy_value","kind":"Value","deprecated":true}
+
+More tests on a different record.ml:
+
+  $ cat > record.ml <<'EOF'
+  > type t = { legacy : int [@deprecated] [@ocaml.doc "Legacy field"]; current : int }
+  > let get (r : t) = r.legacy
+  > let make : t = {legacy = 1; current = 2 }
+  > let get_current (r : t) =  r.current
+  > EOF
+
+Non-deprecated record fields in field access should not be marked as deprecated.
+
+  $ $MERLIN single complete-prefix \
+  >   -position 4:31 -prefix r.cur \
+  >   -filename record.ml < record.ml \
+  >   | jq -c '.value.entries | map({name, deprecated})'
+  [{"name":"current","deprecated":false}]
+
+Record-field completion should preserve documentation attributes.
+
+  $ $MERLIN single complete-prefix \
+  >   -position 2:23 -prefix r.leg \
+  >   -filename record.ml < record.ml \
+  >   | jq -c '.value.entries | map({name, info})'
+  [{"name":"legacy","info":"Legacy field"}]
+
+Documentation should also be preserved in record construction.
+
+  $ $MERLIN single complete-prefix \
+  >   -position 3:20 -prefix leg \
+  >   -filename record.ml < record.ml \
+  >   | jq -c '.value.entries | map({name, info})'
+  [{"name":"legacy","info":"Legacy field"}]
