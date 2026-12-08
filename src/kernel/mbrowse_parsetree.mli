@@ -44,7 +44,7 @@ val leaf_node : t -> node
 (* Navigate through tree *)
 
 module Tie_breaker : sig
-  (** Some nodes in the typedtree may share the same, non-ghost, location, while
+  (** Some nodes in the parsetree may share the same, non-ghost, location, while
       being different. One example of this is let-punning:
 
       {@ocaml[
