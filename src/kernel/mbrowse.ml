@@ -30,19 +30,61 @@ open Std
 open Typedtree
 open Browse_raw
 
-type node = Browse_raw.node
-type t = (Env.t * node) list
+include Mbrowse_abstract.Make (struct
+  include Browse_raw
+
+  (* We need to wrap some of the functions included above because we need the
+     environment and node as tuple rather than separate arguments.
+
+     TODO PEC: Should we change the interface of Browse_raw and get rid of all
+     the definitions below? *)
+
+  type nonrec node = Env.t * node
+
+  let fold_node f env t acc =
+    let acc =
+      match
+        Msupport.get_saved_types_from_attributes (Browse_raw.node_attributes t)
+      with
+      | [] -> acc
+      | parts ->
+        let rec aux acc = function
+          | [] -> acc
+          | part :: parts ->
+            let t = node_of_binary_part env part in
+            aux (f (Browse_raw.node_update_env env t) t acc) parts
+        in
+        aux acc parts
+    in
+    Browse_raw.fold_node f env t acc
+
+  let fold_node f (env, node) acc =
+    fold_node (fun env node acc -> f (env, node) acc) env node acc
+  let node_real_loc = fun w (_env, node) -> Browse_raw.node_real_loc w node
+  let node_merlin_loc = fun w (_env, node) -> Browse_raw.node_merlin_loc w node
+  let has_attr = fun ~name (_env, node) -> Browse_raw.has_attr ~name node
+
+  let prefer_expression (node1 : node) (node2 : node) :
+      Mbrowse_abstract.tie_break option =
+    match (node1, node2) with
+    | (_, Expression _), (_, Expression _) -> None
+    | (_, Expression _), _ -> Some Prefer_first
+    | _, (_, Expression _) -> Some Prefer_second
+    | _ -> None
+end)
 
 let node_of_binary_part = Browse_raw.node_of_binary_part
 
-let fold_node f env node acc =
-  Mbrowse_abstract.fold_node T (fun (env, node) -> f env node) (env, node) acc
+(* We need to wrap the functions included above because we want the environment
+   and node as separate arguments rather than a tuple.
 
-let node_loc node = Mbrowse_abstract.node_loc T (Env.empty, node)
+   TODO PEC: Should we change the interface and get rid of all the definitions
+   below?
+*)
 
-(* Fuzzy locations, more likely to locate the appropriate node *)
-let node_merlin_loc node = Mbrowse_abstract.node_merlin_loc T (Env.empty, node)
-
+type node = Browse_raw.node
+type t = (Env.t * node) list
+type tie_breaker = node -> node -> Mbrowse_abstract.tie_break option
 let leaf_node = List.hd
 
 let drop_leaf t =
@@ -50,17 +92,16 @@ let drop_leaf t =
   | [] | [ _ ] -> None
   | _leaf :: parents -> Some parents
 
-module Tie_breaker = struct
-  type tie_break = Mbrowse_abstract.Tie_breaker.tie_break =
-    | Prefer_first
-    | Prefer_second
+let fold_node f env node acc =
+  fold_node (fun (env, node) -> f env node) (env, node) acc
 
-  type t = node -> node -> tie_break option
+let node_loc node = node_loc (Env.empty, node)
 
-  let prefer_expression node1 node2 : tie_break option =
-    Mbrowse_abstract.Tie_breaker.prefer_expression T (Env.empty, node1)
-      (Env.empty, node2)
-end
+(* Fuzzy locations, more likely to locate the appropriate node *)
+let node_merlin_loc node = node_merlin_loc (Env.empty, node)
+
+let prefer_expression node1 node2 =
+  prefer_expression (Env.empty, node1) (Env.empty, node2)
 
 let envify_disambiguate disambiguate =
   Option.map
@@ -70,13 +111,11 @@ let envify_disambiguate disambiguate =
 
 let enclosing ?disambiguate =
   let disambiguate = envify_disambiguate disambiguate in
-  Mbrowse_abstract.enclosing T ?disambiguate
+  enclosing ?disambiguate
 
 let deepest_before ?disambiguate =
   let disambiguate = envify_disambiguate disambiguate in
-  Mbrowse_abstract.deepest_before T ?disambiguate
-
-let range_enclosing = Mbrowse_abstract.range_enclosing T
+  deepest_before ?disambiguate
 
 (* Select open nodes *)
 
