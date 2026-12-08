@@ -568,7 +568,8 @@ let dispatch pipeline (type a) : a Query_protocol.t -> a = function
     let pos = Mpipeline.get_lexing_pos pipeline pos in
     let env, _ =
       Mbrowse.leaf_node
-        (Mtyper.node_at ~disambiguate:Mbrowse.prefer_expression typer pos)
+        (Mtyper.node_at ~disambiguate:Mbrowse.Tie_breaker.prefer_expression
+           typer pos)
     in
     let path =
       match patho with

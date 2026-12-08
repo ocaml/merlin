@@ -58,7 +58,7 @@ val to_string : t -> string
    breaking the context inference.
 *)
 val inspect_browse_tree :
-  ?disambiguate:Mbrowse.tie_breaker ->
+  ?disambiguate:Mbrowse.Tie_breaker.t ->
   cursor:Std.Lexing.position ->
   Longident.t ->
   Mbrowse.t list ->

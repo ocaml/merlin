@@ -2,8 +2,6 @@
 
 open Std
 
-type tie_break = Prefer_first | Prefer_second
-
 module type Node = sig
   type node
 
@@ -13,7 +11,6 @@ module type Node = sig
   val node_merlin_loc : Warnings.loc -> node -> Warnings.loc
 
   val has_attr : name:string -> node -> bool
-  val prefer_expression : node -> node -> tie_break option
 end
 
 module Make (Node : Node) = struct
@@ -60,6 +57,21 @@ module Make (Node : Node) = struct
     (try traverse root with Exit -> ());
     !branches
 
+  (* Named with a 2 to avoid the epic error:
+
+     {{
+     Error: Illegal shadowing of included module Tie_breaker/2 by Tie_breaker.
+     The value compare has no valid type if Tie_breaker/2 is shadowed.
+     }}
+
+     when doing an [module Tie_breaker = struct include Tie_breaker ... end]
+  *)
+  module Tie_breaker2 = struct
+    type tie_break = Prefer_first | Prefer_second
+
+    type t = node -> node -> tie_break option
+  end
+
   let compare_locations ?tie_break pos l1 l2 =
     let t2_first = 1 in
     let t1_first = -1 in
@@ -72,7 +84,7 @@ module Make (Node : Node) = struct
       begin match (tie_break, l1.Location.loc_ghost, l2.Location.loc_ghost) with
       | _, true, false -> 1
       | _, false, true -> -1
-      | Some Prefer_first, _, _ -> t1_first
+      | Some Tie_breaker2.Prefer_first, _, _ -> t1_first
       | Some Prefer_second, _, _ -> t2_first
       | _ -> Lexing.compare_pos l1.Location.loc_end l2.Location.loc_end
       end
@@ -149,6 +161,4 @@ module Make (Node : Node) = struct
         and b = Lexing.compare_pos stop nend in
         a >= 0 && b <= 0)
       (enclosing start roots)
-
-  type tie_breaker = node -> node -> tie_break option
 end
