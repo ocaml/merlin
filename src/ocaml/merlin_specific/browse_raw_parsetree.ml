@@ -184,9 +184,7 @@ let of_pattern_desc (desc : pattern_desc) =
     list_fold of_pattern (List.map ~f:snd ps) (* todo handle labels *)
   | Ppat_array ps -> list_fold of_pattern ps
   | Ppat_record (ls, _) ->
-    list_fold
-      (fun (lid, p) -> of_record_field (`Pattern p) lid ** of_pattern p)
-      ls
+    list_fold (fun (lid, p) -> of_pat_record_field p lid ** of_pattern p) ls
   | Ppat_or (p1, p2) -> of_pattern p1 ** of_pattern p2
   | Ppat_constraint (pat, t) -> of_pattern pat ** of_core_type t
   | Ppat_unpack (_, Some pt) -> of_package_type pt
