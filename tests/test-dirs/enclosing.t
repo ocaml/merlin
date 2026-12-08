@@ -315,6 +315,9 @@ Extension node
 
   $ $MERLIN single enclosing -position 4:3 -end-position 4:3  -filename main.ml <main.ml | jq .value | extract_ranges main.ml
   ---------- Range 0 ----------
+  let%test () =
+    ()···
+  ---------- Range 1 ----------
   let () = ()
   
   let%test () =
@@ -460,15 +463,17 @@ Type constraints!
   ---------- Range 0 ----------
   ···x···
   ---------- Range 1 ----------
-  ··(x : int)···
+  ···x : int···
   ---------- Range 2 ----------
+  ··(x : int)···
+  ---------- Range 3 ----------
   ··let x = 1 in
     (x : int)···
-  ---------- Range 3 ----------
+  ---------- Range 4 ----------
      ···() =
     let x = 1 in
     (x : int)···
-  ---------- Range 4 ----------
+  ---------- Range 5 ----------
   let f () =
     let x = 1 in
     (x : int)···
@@ -483,15 +488,21 @@ Type constraints!
   ---------- Range 0 ----------
     ···x···
   ---------- Range 1 ----------
-   ···(x : int)···
+    ···x : int···
   ---------- Range 2 ----------
-  ···((x : int) : int)···
+   ···(x : int)···
   ---------- Range 3 ----------
-  ··(((x : int) : int) : int)···
+   ···(x : int) : int···
   ---------- Range 4 ----------
+  ···((x : int) : int)···
+  ---------- Range 5 ----------
+  ···((x : int) : int) : int···
+  ---------- Range 6 ----------
+  ··(((x : int) : int) : int)···
+  ---------- Range 7 ----------
      ···() =
     (((x : int) : int) : int)···
-  ---------- Range 5 ----------
+  ---------- Range 8 ----------
   let f () =
     (((x : int) : int) : int)···
 
@@ -508,16 +519,14 @@ Nesting yields intermediate ranges:
 
   $ $MERLIN single enclosing -position 1:12 -filename main.ml <main.ml | jq .value | extract_ranges main.ml
   ---------- Range 0 ----------
-           ···x···
-  ---------- Range 1 ----------
           ···(x)···
-  ---------- Range 2 ----------
+  ---------- Range 1 ----------
          ···((x))···
-  ---------- Range 3 ----------
+  ---------- Range 2 ----------
          ···((x)) + 1···
-  ---------- Range 4 ----------
+  ---------- Range 3 ----------
      ···x = ((x)) + 1···
-  ---------- Range 5 ----------
+  ---------- Range 4 ----------
   let f x = ((x)) + 1···
 
 Also when the parenthesised expression is not a leaf:
@@ -552,15 +561,13 @@ Same with [begin ... end]:
 
   $ $MERLIN single enclosing -position 2:8 -filename main.ml <main.ml | jq .value | extract_ranges main.ml
   ---------- Range 0 ----------
-       ···x···
-  ---------- Range 1 ----------
   ··begin x end···
-  ---------- Range 2 ----------
+  ---------- Range 1 ----------
   ··begin x end + 1···
-  ---------- Range 3 ----------
+  ---------- Range 2 ----------
      ···x =
     begin x end + 1···
-  ---------- Range 4 ----------
+  ---------- Range 3 ----------
   let f x =
     begin x end + 1···
 
@@ -573,19 +580,15 @@ Both delimiters nested, in either order:
 
   $ $MERLIN single enclosing -position 2:10 -filename main.ml <main.ml | jq .value | extract_ranges main.ml
   ---------- Range 0 ----------
-         ···x···
-  ---------- Range 1 ----------
-        ···(x)···
-  ---------- Range 2 ----------
   ···begin (x) end···
-  ---------- Range 3 ----------
+  ---------- Range 1 ----------
   ··(begin (x) end)···
-  ---------- Range 4 ----------
+  ---------- Range 2 ----------
   ··(begin (x) end) + 1···
-  ---------- Range 5 ----------
+  ---------- Range 3 ----------
      ···x =
     (begin (x) end) + 1···
-  ---------- Range 6 ----------
+  ---------- Range 4 ----------
   let f x =
     (begin (x) end) + 1···
 
@@ -669,14 +672,12 @@ Patterns also need intermediate ranges for parenthesis
 
   $ $MERLIN single enclosing -position 1:9 -filename main.ml <main.ml | jq .value | extract_ranges main.ml
   ---------- Range 0 ----------
-       ···x···
-  ---------- Range 1 ----------
       ···(x)···
-  ---------- Range 2 ----------
+  ---------- Range 1 ----------
      ···((x))···
-  ---------- Range 3 ----------
+  ---------- Range 2 ----------
      ···((x)) = x···
-  ---------- Range 4 ----------
+  ---------- Range 3 ----------
   let f ((x)) = x···
 
 Core types also need intermediate ranges for parenthesis
@@ -687,11 +688,11 @@ Core types also need intermediate ranges for parenthesis
 
   $ $MERLIN single enclosing -position 1:13 -filename main.ml <main.ml | jq .value | extract_ranges main.ml
   ---------- Range 0 ----------
-            ···int···
-  ---------- Range 1 ----------
            ···(int)···
-  ---------- Range 2 ----------
+  ---------- Range 1 ----------
           ···((int))···
+  ---------- Range 2 ----------
+     ···(x : ((int)))···
   ---------- Range 3 ----------
      ···(x : ((int))) = x···
   ---------- Range 4 ----------
@@ -881,6 +882,8 @@ Testing type+subtype constraint in a single parenthesis
   ---------- Range 0 ----------
         ···6···
   ---------- Range 1 ----------
-       ···(6 : int :> int)···
+        ···6 : int :> int···
   ---------- Range 2 ----------
+       ···(6 : int :> int)···
+  ---------- Range 3 ----------
   let _ = (6 : int :> int)···

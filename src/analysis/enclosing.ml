@@ -25,9 +25,6 @@
 
 open Std
 
-let ( << ) (x : Location.t) (y : Location.t) =
-  x.loc_end.pos_cnum <= y.loc_start.pos_cnum
-
 let contains (loc1 : Location.t) (loc2 : Location.t) =
   if Location.is_none loc1 then false
   else
@@ -80,23 +77,23 @@ let ( ++ ) = merge
    first, and continue "going down-right".
 *)
 
-let rec go_down_right acc ~current_loc (expr : Typedtree.expression) =
-  if Mbrowse.node_loc (Expression expr) <= current_loc then (current_loc, acc)
+let rec go_down_right acc ~current_loc (expr : Parsetree.expression) =
+  if Pmbrowse.node_loc (Expression expr) <= current_loc then (current_loc, acc)
   else
     let go right_expr =
       (* The location without [begin ... end] or parenthesis delimiters. *)
       let undelimited_loc =
-        match Mbrowse.node_loc_stack (Expression expr) with
-        | [] -> Some (Mbrowse.node_loc (Expression expr))
+        match expr.pexp_loc_stack with
+        | [] -> Some expr.pexp_loc
         | innermost :: _ ->
           (* If we are in a delimited environment, and we don't come from below,
              we don't want to continue. Example, where brackets are current_loc
-             and curlies are innermost:
+             and parenthesis are innermost:
 
              {[
                [let x = 1 in
-               {let y = 2 in]
-                x + y}
+               (let y = 2 in]
+                x + y)
              ]}*)
           if current_loc <= innermost then Some innermost else None
       in
@@ -105,54 +102,38 @@ let rec go_down_right acc ~current_loc (expr : Typedtree.expression) =
       | Some full_loc ->
         let left_loc =
           let right_merlin_loc =
-            Mbrowse.node_merlin_loc (Expression right_expr)
+            Pmbrowse.node_merlin_loc (Expression right_expr)
           in
           { full_loc with loc_end = right_merlin_loc.loc_start }
         in
         let current_loc = current_loc ++ left_loc in
         let acc = current_loc :: acc in
-        let is_splittable =
-          Mbrowse.node_loc_stack (Expression right_expr) |> List.is_empty
-        in
+        let is_splittable = right_expr.pexp_loc_stack |> List.is_empty in
         if not is_splittable then (current_loc, acc)
         else go_down_right acc ~current_loc right_expr
     in
     match expr with
     (* [let x = exp1 in][ exp2] *)
-    | { exp_desc = Texp_let (_, _, right_expr); _ } -> go right_expr
+    | { pexp_desc = Pexp_let (_, _, right_expr); _ } -> go right_expr
     (* [exp1 ;][ exp2] *)
-    | { exp_desc = Texp_sequence (_, right_expr); _ } -> go right_expr
+    | { pexp_desc = Pexp_sequence (_, right_expr); _ } -> go right_expr
     (* [let%map x = exp1 in][ exp2] *)
-    | { exp_desc =
-          Texp_apply
-            ( _map_or_bind,
-              [ (Nolabel, Arg value_binded);
-                ( Labelled "f",
-                  Arg
-                    { exp_desc =
-                        Texp_function
-                          ( [ { fp_kind = Tparam_pat pat; _ } ],
-                            Tfunction_body right_expr );
-                      _
-                    } )
-              ] );
+    | { pexp_desc =
+          Pexp_extension
+            ( _ext_name,
+              PStr
+                [ { pstr_desc =
+                      Pstr_eval
+                        ({ pexp_desc = Pexp_let (_, _, right_expr); _ }, _);
+                    pstr_loc;
+                    _
+                  }
+                ] );
         _
       }
-      when pat.pat_loc << value_binded.exp_loc
-           && value_binded.exp_loc << right_expr.exp_loc -> go right_expr
-    (* [let () = exp1 in][ exp2] *)
-    | { exp_desc =
-          Texp_match
-            ( exp,
-              [ { c_lhs; c_rhs = right_expr; c_guard = None; c_cont = _ } ],
-              [],
-              _ );
-        _
-      }
-      when c_lhs.pat_loc << exp.exp_loc -> go right_expr
+      when pstr_loc.loc_ghost -> go right_expr
     (* [let* x = exp1 in][ exp2] *)
-    | { exp_desc = Texp_letop { body = { c_rhs = right_expr; _ }; _ }; _ } ->
-      go right_expr
+    | { pexp_desc = Pexp_letop { body = right_expr; _ }; _ } -> go right_expr
     | _ -> (current_loc, acc)
 
 let add_intermediate_locs (current_loc, acc) locs =
@@ -162,39 +143,20 @@ let add_intermediate_locs (current_loc, acc) locs =
       (current_loc, current_loc :: acc))
     ~init:(current_loc, acc) locs
 
-let with_extra ~current_loc acc extra node =
-  let loc_stack = Mbrowse.node_loc_stack node in
-  let node_loc = Mbrowse.node_loc node in
+let with_loc_stack ~current_loc acc loc_stack node =
+  let node_loc = Pmbrowse.node_loc node in
   let node_locs = loc_stack @ [ node_loc ] in
   (* Exclude locations not fully containing current_loc. This is to avoid when
        the cursor is eg on a closing parenthesis, including the innermost
        location would not take the closing parenthesis. *)
   let node_locs = List.filter ~f:(fun loc -> current_loc <= loc) node_locs in
-  let acc = add_intermediate_locs (current_loc, acc) node_locs in
-  add_intermediate_locs acc (List.rev_map ~f:(fun (_, loc, _) -> loc) extra)
+  add_intermediate_locs (current_loc, acc) node_locs
 
-let expr_locs acc ~current_loc (exp : Typedtree.expression) =
-  match exp with
-  | { exp_extra; _ } -> with_extra ~current_loc acc exp_extra (Expression exp)
-
-let pat_locs acc ~current_loc pat =
-  match pat with
-  | { Typedtree.pat_extra; _ } ->
-    with_extra ~current_loc acc pat_extra (Pattern pat)
-
-let typ_locs acc ~current_loc typ =
-  let loc_stack =
-    Mbrowse.node_loc_stack (Core_type typ)
-    |> List.filter ~f:(fun loc -> current_loc <= loc)
-  in
-  let typ_loc = Mbrowse.node_loc (Core_type typ) in
-  add_intermediate_locs (current_loc, acc) (loc_stack @ [ typ_loc ])
-
-let rec expand_node acc ~current_loc (nodes : Browse_raw.node list) =
+let rec expand_node acc ~current_loc (nodes : Parsebrowse_raw.node list) =
   match nodes with
   | [] -> List.rev acc
   (* Skipping node already included *)
-  | node :: nodes when Mbrowse.node_loc node <= current_loc ->
+  | node :: nodes when Pmbrowse.node_loc node <= current_loc ->
     expand_node acc ~current_loc nodes
   (* skipping "[let x = 5] in exp2" location.
      TODO: would we want to add "let [x = 5] in exp2"? *)
@@ -202,22 +164,28 @@ let rec expand_node acc ~current_loc (nodes : Browse_raw.node list) =
     expand_node acc ~current_loc nodes
   | Expression exp :: nodes ->
     let current_loc, acc = go_down_right acc ~current_loc exp in
-    let current_loc, acc = expr_locs acc ~current_loc exp in
+    let current_loc, acc =
+      with_loc_stack ~current_loc acc exp.pexp_loc_stack (Expression exp)
+    in
     expand_node acc ~current_loc nodes
   | Pattern pat :: nodes ->
-    let current_loc, acc = pat_locs acc ~current_loc pat in
+    let current_loc, acc =
+      with_loc_stack ~current_loc acc pat.ppat_loc_stack (Pattern pat)
+    in
     expand_node acc ~current_loc nodes
   | Core_type typ :: nodes ->
-    let current_loc, acc = typ_locs acc ~current_loc typ in
+    let current_loc, acc =
+      with_loc_stack ~current_loc acc typ.ptyp_loc_stack (Core_type typ)
+    in
     expand_node acc ~current_loc nodes
   | node :: q ->
-    let loc = Mbrowse.node_loc node in
+    let loc = Pmbrowse.node_loc node in
     let current_loc = current_loc ++ loc in
     let acc = current_loc :: acc in
     expand_node acc ~current_loc q
 
-let locs current_loc (mbrowse : Mbrowse.t) =
-  mbrowse |> List.map ~f:snd
+let locs current_loc (mbrowse : Pmbrowse.t) =
+  mbrowse
   |> expand_node [] ~current_loc
   |> List.fold_left ~init:[] ~f:(fun acc loc ->
       match acc with

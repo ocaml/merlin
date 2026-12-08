@@ -23,4 +23,4 @@
     - A range as "starting point",
     - A list of parents for the current node
  *)
-val locs : Location.t -> Mbrowse.t -> Location.t list
+val locs : Location.t -> Pmbrowse.t -> Location.t list
