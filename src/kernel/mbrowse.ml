@@ -63,14 +63,6 @@ include Mbrowse_abstract.Make (struct
   let node_real_loc = fun w (_env, node) -> Browse_raw.node_real_loc w node
   let node_merlin_loc = fun w (_env, node) -> Browse_raw.node_merlin_loc w node
   let has_attr = fun ~name (_env, node) -> Browse_raw.has_attr ~name node
-
-  let prefer_expression (node1 : node) (node2 : node) :
-      Mbrowse_abstract.tie_break option =
-    match (node1, node2) with
-    | (_, Expression _), (_, Expression _) -> None
-    | (_, Expression _), _ -> Some Prefer_first
-    | _, (_, Expression _) -> Some Prefer_second
-    | _ -> None
 end)
 
 let node_of_binary_part = Browse_raw.node_of_binary_part
@@ -84,7 +76,20 @@ let node_of_binary_part = Browse_raw.node_of_binary_part
 
 type node = Browse_raw.node
 type t = (Env.t * node) list
-type tie_breaker = node -> node -> Mbrowse_abstract.tie_break option
+
+module Tie_breaker = struct
+  include Tie_breaker2
+
+  type t = node -> node -> tie_break option
+
+  let prefer_expression (node1 : node) (node2 : node) : tie_break option =
+    match (node1, node2) with
+    | Expression _, Expression _ -> None
+    | Expression _, _ -> Some Prefer_first
+    | _, Expression _ -> Some Prefer_second
+    | _ -> None
+end
+
 let leaf_node = List.hd
 
 let drop_leaf t =
@@ -99,9 +104,6 @@ let node_loc node = node_loc (Env.empty, node)
 
 (* Fuzzy locations, more likely to locate the appropriate node *)
 let node_merlin_loc node = node_merlin_loc (Env.empty, node)
-
-let prefer_expression node1 node2 =
-  prefer_expression (Env.empty, node1) (Env.empty, node2)
 
 let envify_disambiguate disambiguate =
   Option.map
