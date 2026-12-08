@@ -846,7 +846,7 @@ let infer_namespace ?namespaces ~pos lid browse is_label =
       `Error `Missing_labels_namespace)
   | None -> (
     let context =
-      let disambiguate = Mbrowse.Tie_breaker.prefer_expression in
+      let disambiguate = Mbrowse.prefer_expression in
       Context.inspect_browse_tree ~disambiguate ~cursor:pos lid [ browse ]
     in
     match (context, is_label) with

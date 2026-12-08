@@ -58,7 +58,7 @@ val get_cache_stat : result -> typer_cache_stats
  *  nodes share the same location.
  *)
 val node_at :
-  ?disambiguate:Mbrowse.Tie_breaker.t ->
+  ?disambiguate:Mbrowse.tie_breaker ->
   ?skip_recovered:bool ->
   result ->
   Lexing.position ->
