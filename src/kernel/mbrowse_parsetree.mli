@@ -39,9 +39,6 @@ val fold_node :
 val node_loc : Browse_raw_parsetree.node -> Location.t
 val node_merlin_loc : Browse_raw_parsetree.node -> Location.t
 val leaf_node : t -> node
-(* val drop_leaf : t -> t option *)
-
-(* Navigate through tree *)
 
 module Tie_breaker : sig
   (** Some nodes in the parsetree may share the same, non-ghost, location, while
@@ -77,34 +74,11 @@ end
 val deepest_before :
   ?disambiguate:Tie_breaker.t -> Lexing.position -> t list -> t
 
-(* val select_open_node : t -> (Path.t * Longident.t * t) option *)
-
 val enclosing : ?disambiguate:Tie_breaker.t -> Lexing.position -> t list -> t
 
 val range_enclosing :
   start:Lexing.position -> stop:Lexing.position -> t list -> t
 
-(* val of_structure : Typedtree.structure -> t *)
-(* val of_signature : Typedtree.signature -> t *)
-
 val of_parsetree :
   [ `Implementation of Parsetree.structure | `Interface of Parsetree.signature ] ->
   t
-
-(** Identify nodes introduced by recovery *)
-(* val is_recovered_expression : Typedtree.expression -> bool *)
-
-(* val is_recovered : Browse_raw_parsetree.node -> bool *)
-
-(** When an optional argument is applied with labelled syntax
-    sugar (~a:v instead of ?a:(Some v)), the frontend will have
-    wrapped it in [Some _].
-    [optional_label_sugar exp] returns [Some exp'] with the sugar
-    removed in that case. *)
-(* val optional_label_sugar : *)
-(*   Typedtree.expression_desc -> Typedtree.expression option *)
-
-(** {1 Dump} *)
-
-(* val print_node : unit -> node -> string *)
-(* val print : unit -> t -> string *)
