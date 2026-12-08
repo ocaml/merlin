@@ -35,38 +35,13 @@ type t = (Env.t * node) list
 
 let node_of_binary_part = Browse_raw.node_of_binary_part
 
-let fold_node f env t acc =
-  let acc =
-    match
-      Msupport.get_saved_types_from_attributes (Browse_raw.node_attributes t)
-    with
-    | [] -> acc
-    | parts ->
-      let rec aux acc = function
-        | [] -> acc
-        | part :: parts ->
-          let t = node_of_binary_part env part in
-          aux (f (Browse_raw.node_update_env env t) t acc) parts
-      in
-      aux acc parts
-  in
-  Browse_raw.fold_node f env t acc
+let fold_node f env node acc =
+  Mbrowse_abstract.fold_node T (fun (env, node) -> f env node) (env, node) acc
 
-let approximate_loc get_loc node =
-  let loc = get_loc Location.none node in
-  if loc == Location.none then
-    let rec aux env node acc =
-      let loc = get_loc Location.none node in
-      if loc != Location.none then Location_aux.union loc acc
-      else fold_node aux env node acc
-    in
-    aux Env.empty node Location.none
-  else loc
-
-let node_loc node = approximate_loc Browse_raw.node_real_loc node
+let node_loc node = Mbrowse_abstract.node_loc T (Env.empty, node)
 
 (* Fuzzy locations, more likely to locate the appropriate node *)
-let node_merlin_loc node = approximate_loc Browse_raw.node_merlin_loc node
+let node_merlin_loc node = Mbrowse_abstract.node_merlin_loc T (Env.empty, node)
 
 let leaf_node = List.hd
 
@@ -75,129 +50,33 @@ let drop_leaf t =
   | [] | [ _ ] -> None
   | _leaf :: parents -> Some parents
 
-let is_hidden node = Browse_raw.has_attr ~name:"merlin.hide" node
-
-let is_focus node = Browse_raw.has_attr ~name:"merlin.focus" node
-
-let select_leafs pos root =
-  let branches = ref [] in
-  let rec select_child branch env node has_selected =
-    let loc = node_merlin_loc node in
-    if Location_aux.compare_pos pos loc = 0 && not (is_hidden node) then (
-      traverse ((env, node) :: branch);
-      true)
-    else has_selected
-  and traverse branch =
-    let env, node = leaf_node branch in
-    if is_focus node then (
-      branches := [];
-      let has_leaves = fold_node (select_child branch) env node false in
-      if not has_leaves then branches := [ branch ];
-      raise Exit)
-    else if not (is_hidden node) then
-      let has_leaves = fold_node (select_child branch) env node false in
-      if not has_leaves then branches := branch :: !branches
-  in
-  (try traverse root with Exit -> ());
-  !branches
-
 module Tie_breaker = struct
-  type tie_break = Prefer_first | Prefer_second
+  type tie_break = Mbrowse_abstract.Tie_breaker.tie_break =
+    | Prefer_first
+    | Prefer_second
+
   type t = node -> node -> tie_break option
 
   let prefer_expression node1 node2 : tie_break option =
-    match (node1, node2) with
-    | Expression _, Expression _ -> None
-    | Expression _, _ -> Some Prefer_first
-    | _, Expression _ -> Some Prefer_second
-    | _ -> None
+    Mbrowse_abstract.Tie_breaker.prefer_expression T (Env.empty, node1)
+      (Env.empty, node2)
 end
 
-let compare_locations ?tie_break pos l1 l2 =
-  let t2_first = 1 in
-  let t1_first = -1 in
-  match (Location_aux.compare_pos pos l1, Location_aux.compare_pos pos l2) with
-  (* Cursor inside both locations: favor non-ghost, fallback to user-provided
-     tie-break, fallback to being closer to the end *)
-  | 0, 0 ->
-    begin match (tie_break, l1.Location.loc_ghost, l2.Location.loc_ghost) with
-    | _, true, false -> 1
-    | _, false, true -> -1
-    | Some Tie_breaker.Prefer_first, _, _ -> t1_first
-    | Some Prefer_second, _, _ -> t2_first
-    | _ -> Lexing.compare_pos l1.Location.loc_end l2.Location.loc_end
-    end
-  (* Cursor inside one location: it has priority *)
-  | 0, _ -> t1_first
-  | _, 0 -> t2_first
-  (* Cursor outside locations: favor before *)
-  | n, m when n > 0 && m < 0 -> t1_first
-  | n, m when m > 0 && n < 0 -> t2_first
-  (* Cursor is after both, select the closest one *)
-  | _, _ -> Lexing.compare_pos l2.Location.loc_end l1.Location.loc_end
+let envify_disambiguate disambiguate =
+  Option.map
+    ~f:(fun disambiguate (_env, node1) (_env, node2) ->
+      disambiguate node1 node2)
+    disambiguate
 
-let best_node ?disambiguate pos = function
-  | [] -> []
-  | init :: xs ->
-    let f acc x =
-      let node1 = snd @@ leaf_node acc and node2 = snd @@ leaf_node x in
-      let tie_break =
-        Option.bind
-          ~f:(fun disambiguate -> disambiguate node1 node2)
-          disambiguate
-      in
-      if compare_locations ?tie_break pos (node_loc node1) (node_loc node2) <= 0
-      then acc
-      else x
-    in
-    List.fold_left ~f ~init xs
+let enclosing ?disambiguate =
+  let disambiguate = envify_disambiguate disambiguate in
+  Mbrowse_abstract.enclosing T ?disambiguate
 
-let enclosing ?disambiguate pos roots =
-  match best_node ?disambiguate pos roots with
-  | [] -> []
-  | root -> best_node ?disambiguate pos (select_leafs pos root)
+let deepest_before ?disambiguate =
+  let disambiguate = envify_disambiguate disambiguate in
+  Mbrowse_abstract.deepest_before T ?disambiguate
 
-let deepest_before ?disambiguate pos roots =
-  match enclosing ?disambiguate pos roots with
-  | [] -> []
-  | root ->
-    let rec aux path =
-      let env0, node0 = leaf_node path in
-      let loc0 = node_merlin_loc node0 in
-      let select_candidate env node acc =
-        let loc = node_merlin_loc node in
-        if
-          path == root
-          || Location_aux.compare_pos pos loc = 0
-          || Lexing.compare_pos loc.Location.loc_end loc0.Location.loc_end = 0
-        then
-          match acc with
-          | Some (_, loc', node') ->
-            let tie_break =
-              Option.bind
-                ~f:(fun disambiguate -> disambiguate node node')
-                disambiguate
-            in
-            if compare_locations ?tie_break pos loc' loc <= 0 then acc
-            else Some (env, loc, node)
-          | None -> Some (env, loc, node)
-        else acc
-      in
-      match fold_node select_candidate env0 node0 None with
-      | None -> path
-      | Some (env, _, node) -> aux ((env, node) :: path)
-    in
-    aux root
-
-let range_enclosing ~start ~stop roots =
-  List.filter
-    ~f:(fun (_, node) ->
-      let loc = node_loc node in
-      let nstart = loc.loc_start and nend = loc.loc_end in
-      let a = Lexing.compare_pos start nstart
-      and b = Lexing.compare_pos stop nend in
-      a >= 0 && b <= 0)
-    (enclosing start roots)
+let range_enclosing = Mbrowse_abstract.range_enclosing T
 
 (* Select open nodes *)
 

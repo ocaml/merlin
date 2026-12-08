@@ -53,7 +53,9 @@ module Tie_breaker : sig
       This module is about tie-breaking those cases to select the node that we
       want.  *)
 
-  type tie_break = Prefer_first | Prefer_second
+  type tie_break = Mbrowse_abstract.Tie_breaker.tie_break =
+    | Prefer_first
+    | Prefer_second
 
   (** If [f : t], then [f node1 node2] answers:
       - [Some Prefer_first] to select [node1]
