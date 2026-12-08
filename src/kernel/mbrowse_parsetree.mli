@@ -28,13 +28,16 @@
 
 open Std
 
-type node = Parsebrowse_raw.node
+type node = Browse_raw_parsetree.node
 type t = node list
 
 val fold_node :
-  (Parsebrowse_raw.node -> 'a -> 'a) -> Parsebrowse_raw.node -> 'a -> 'a
-val node_loc : Parsebrowse_raw.node -> Location.t
-val node_merlin_loc : Parsebrowse_raw.node -> Location.t
+  (Browse_raw_parsetree.node -> 'a -> 'a) ->
+  Browse_raw_parsetree.node ->
+  'a ->
+  'a
+val node_loc : Browse_raw_parsetree.node -> Location.t
+val node_merlin_loc : Browse_raw_parsetree.node -> Location.t
 val leaf_node : t -> node
 (* val drop_leaf : t -> t option *)
 
@@ -91,7 +94,7 @@ val of_parsetree :
 (** Identify nodes introduced by recovery *)
 (* val is_recovered_expression : Typedtree.expression -> bool *)
 
-(* val is_recovered : Parsebrowse_raw.node -> bool *)
+(* val is_recovered : Browse_raw_parsetree.node -> bool *)
 
 (** When an optional argument is applied with labelled syntax
     sugar (~a:v instead of ?a:(Some v)), the frontend will have

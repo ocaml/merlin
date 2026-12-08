@@ -290,13 +290,14 @@ let dispatch pipeline (type a) : a Query_protocol.t -> a = function
           else ret (`Index i))
   | Enclosing (pos, stop) ->
     let reader = Mpipeline.reader_parsetree pipeline in
-    let structures = Pmbrowse.of_parsetree reader in
+    let structures = Mbrowse_parsetree.of_parsetree reader in
     let pos = Mpipeline.get_lexing_pos pipeline pos in
     let stop = Option.map ~f:(Mpipeline.get_lexing_pos pipeline) stop in
     let mbrowse =
       match stop with
-      | Some stop -> Pmbrowse.range_enclosing ~start:pos ~stop [ structures ]
-      | None -> Pmbrowse.enclosing pos [ structures ]
+      | Some stop ->
+        Mbrowse_parsetree.range_enclosing ~start:pos ~stop [ structures ]
+      | None -> Mbrowse_parsetree.enclosing pos [ structures ]
     in
     let range =
       let loc_end = Option.value ~default:pos stop in

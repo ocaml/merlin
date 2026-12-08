@@ -78,7 +78,8 @@ let ( ++ ) = merge
 *)
 
 let rec go_down_right acc ~current_loc (expr : Parsetree.expression) =
-  if Pmbrowse.node_loc (Expression expr) <= current_loc then (current_loc, acc)
+  if Mbrowse_parsetree.node_loc (Expression expr) <= current_loc then
+    (current_loc, acc)
   else
     let go right_expr =
       (* The location without [begin ... end] or parenthesis delimiters. *)
@@ -102,7 +103,7 @@ let rec go_down_right acc ~current_loc (expr : Parsetree.expression) =
       | Some full_loc ->
         let left_loc =
           let right_merlin_loc =
-            Pmbrowse.node_merlin_loc (Expression right_expr)
+            Mbrowse_parsetree.node_merlin_loc (Expression right_expr)
           in
           { full_loc with loc_end = right_merlin_loc.loc_start }
         in
@@ -144,7 +145,7 @@ let add_intermediate_locs (current_loc, acc) locs =
     ~init:(current_loc, acc) locs
 
 let with_loc_stack ~current_loc acc loc_stack node =
-  let node_loc = Pmbrowse.node_loc node in
+  let node_loc = Mbrowse_parsetree.node_loc node in
   let node_locs = List.rev @@ (node_loc :: loc_stack) in
   (* Exclude locations not fully containing current_loc. This is to avoid when
        the cursor is eg on a closing parenthesis, including the innermost
@@ -152,11 +153,11 @@ let with_loc_stack ~current_loc acc loc_stack node =
   let node_locs = List.filter ~f:(fun loc -> current_loc <= loc) node_locs in
   add_intermediate_locs (current_loc, acc) node_locs
 
-let rec expand_node acc ~current_loc (nodes : Parsebrowse_raw.node list) =
+let rec expand_node acc ~current_loc (nodes : Browse_raw_parsetree.node list) =
   match nodes with
   | [] -> List.rev acc
   (* Skipping node already included *)
-  | node :: nodes when Pmbrowse.node_loc node <= current_loc ->
+  | node :: nodes when Mbrowse_parsetree.node_loc node <= current_loc ->
     expand_node acc ~current_loc nodes
   (* skipping "[let x = 5] in exp2" location.
      TODO: would we want to add "let [x = 5] in exp2"? *)
@@ -179,12 +180,12 @@ let rec expand_node acc ~current_loc (nodes : Parsebrowse_raw.node list) =
     in
     expand_node acc ~current_loc nodes
   | node :: q ->
-    let loc = Pmbrowse.node_loc node in
+    let loc = Mbrowse_parsetree.node_loc node in
     let current_loc = current_loc ++ loc in
     let acc = current_loc :: acc in
     expand_node acc ~current_loc q
 
-let locs current_loc (mbrowse : Pmbrowse.t) =
+let locs current_loc (mbrowse : Mbrowse_parsetree.t) =
   mbrowse
   |> expand_node [] ~current_loc
   |> List.fold_left ~init:[] ~f:(fun acc loc ->

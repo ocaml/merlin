@@ -1,9 +1,9 @@
 open! Std
 open! Parsetree
-open! Parsebrowse_raw
+open! Browse_raw_parsetree
 
 include Mbrowse_abstract.Make (struct
-  include Parsebrowse_raw
+  include Browse_raw_parsetree
 end)
 
 module Tie_breaker = struct
