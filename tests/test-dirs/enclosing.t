@@ -315,6 +315,11 @@ Extension node
 
   $ $MERLIN single enclosing -position 4:3 -end-position 4:3  -filename main.ml <main.ml | jq .value | extract_ranges main.ml
   ---------- Range 0 ----------
+  ··()···
+  ---------- Range 1 ----------
+  let%test () =
+    ()···
+  ---------- Range 2 ----------
   let () = ()
   
   let%test () =
@@ -693,8 +698,10 @@ Core types also need intermediate ranges for parenthesis
   ---------- Range 2 ----------
           ···((int))···
   ---------- Range 3 ----------
-     ···(x : ((int))) = x···
+     ···(x : ((int)))···
   ---------- Range 4 ----------
+     ···(x : ((int))) = x···
+  ---------- Range 5 ----------
   let f (x : ((int))) = x···
 
 Splitting a node that is itself parenthesised uses the location with
