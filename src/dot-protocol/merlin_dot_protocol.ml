@@ -169,8 +169,6 @@ module Sexp = struct
     List (List.map ~f directives)
 
   let string_field name value = List [ Atom name; Atom value ]
-  let bool_field name value =
-    string_field name (if value then "true" else "false")
 
   let from_configuration { mode; is_default; kind; directives } =
     let kind =
@@ -181,7 +179,7 @@ module Sexp = struct
     List
       [ Atom "CONFIG";
         string_field "MODE" mode;
-        bool_field "DEFAULT" is_default;
+        string_field "DEFAULT" (string_of_bool is_default);
         string_field "KIND" kind;
         List [ Atom "DIRECTIVES"; directives ]
       ]
@@ -254,34 +252,30 @@ module Sexp = struct
       loop fields
     | _ -> error "Unexpected configuration from external config reader"
 
-  let configurations_of_sexp = function
+  let configurations_of_sexp =
+    let rec loop acc seen_default = function
+      | [] -> (
+        match List.rev acc with
+        | [] -> Error (Unexpected_output "Empty configuration response")
+        | configuration :: configurations ->
+          Ok (Nonempty_list.create configuration configurations))
+      | configuration :: configurations -> (
+        match configuration_of_sexp configuration with
+        | Ok ({ mode; is_default; _ } as configuration) ->
+          if List.exists acc ~f:(fun config -> String.equal config.mode mode)
+          then
+            Error (Unexpected_output ("Duplicate configuration MODE: " ^ mode))
+          else if is_default && seen_default then
+            Error (Unexpected_output "Multiple default configurations")
+          else
+            loop (configuration :: acc)
+              (seen_default || is_default)
+              configurations
+        | Error _ as error -> error)
+    in
+    function
     | List [ Atom "CONFIGURATIONS"; List configurations ] ->
-      let rec loop acc = function
-        | [] -> (
-          match List.rev acc with
-          | [] -> Error (Unexpected_output "Empty configuration response")
-          | configuration :: configurations ->
-            let all = configuration :: configurations in
-            let rec validate seen_modes seen_default = function
-              | [] -> Ok (Nonempty_list.create configuration configurations)
-              | { mode; is_default; _ } :: configurations ->
-                if List.exists seen_modes ~f:(String.equal mode) then
-                  Error
-                    (Unexpected_output ("Duplicate configuration MODE: " ^ mode))
-                else if is_default && seen_default then
-                  Error (Unexpected_output "Multiple default configurations")
-                else
-                  validate (mode :: seen_modes)
-                    (seen_default || is_default)
-                    configurations
-            in
-            validate [] false all)
-        | configuration :: configurations -> (
-          match configuration_of_sexp configuration with
-          | Ok configuration -> loop (configuration :: acc) configurations
-          | Error _ as error -> error)
-      in
-      loop [] configurations
+      loop [] false configurations
     | sexp ->
       let msg =
         Printf.sprintf

@@ -48,6 +48,10 @@ let () =
     }
   in
   let configurations = Nonempty_list.create ocaml [ melange ] in
+  if
+    configuration_directives ocaml
+    <> [ `B "_build/default/.foo.objs/byte"; `UNIT_NAME "foo" ]
+  then fail "configuration directives";
   (match configurations_of_sexp (configurations_to_sexp configurations) with
   | Merlin_utils.Std.Result.Ok configurations' ->
     if Nonempty_list.to_list configurations' <> [ ocaml; melange ] then
@@ -73,7 +77,7 @@ let () =
 
   let future_mode =
     config
-      ~extra:[ atom_field "FUTURE-FIELD" "preserved-by-Dune" ]
+      ~extra:[ atom_field "FUTURE-FIELD" "ignored-by-Merlin" ]
       ~mode:"future-backend" ~is_default:false ~kind:"interface" "/build/future"
   in
   (match configurations_of_sexp (response [ future_mode ]) with
@@ -84,7 +88,7 @@ let () =
         (String.equal configuration.mode "future-backend"
         && (not configuration.is_default)
         && configuration.kind = Interface)
-    then fail "unknown mode or field preservation"
+    then fail "unknown mode or field handling"
   | Merlin_utils.Std.Result.Error _ -> fail "sole non-default configuration");
 
   let config_fields =
@@ -111,6 +115,28 @@ let () =
         | field -> field)
       config_fields
   in
+  (match
+     configurations_of_sexp
+       (response [ Csexp.List (Atom "CONFIG" :: List.rev config_fields) ])
+   with
+  | Merlin_utils.Std.Result.Ok configurations ->
+    if
+      Nonempty_list.to_list configurations
+      <> [ { ocaml with directives = directives "/build/ocaml" } ]
+    then fail "reordered fields"
+  | Merlin_utils.Std.Result.Error _ -> fail "reordered fields");
+  List.iter
+    (fun name ->
+      List.iter
+        (fun invalid ->
+          expect_error ("malformed " ^ name)
+            (configurations_of_sexp
+               (response [ Csexp.List (Atom "CONFIG" :: replace name invalid) ])))
+        [ Csexp.List [ Atom name ];
+          Csexp.List [ Atom name; Atom "value"; Atom "extra" ];
+          field name (if name = "DIRECTIVES" then Atom "value" else List [])
+        ])
+    [ "MODE"; "DEFAULT"; "KIND"; "DIRECTIVES" ];
   List.iter
     (fun name ->
       expect_error ("missing " ^ name)
@@ -157,4 +183,26 @@ let () =
           ]));
   expect_error "empty response" (configurations_of_sexp (response []));
   expect_error "untagged response"
-    (configurations_of_sexp Csexp.(List [ List [ Atom "B"; Atom "/build" ] ]))
+    (configurations_of_sexp Csexp.(List [ List [ Atom "B"; Atom "/build" ] ]));
+  List.iter
+    (fun invalid ->
+      expect_error "invalid configuration shape"
+        (configurations_of_sexp (response [ invalid ])))
+    Csexp.
+      [ Atom "CONFIG";
+        List [];
+        List [ Atom "OTHER" ];
+        List (Atom "CONFIG" :: Atom "field" :: config_fields)
+      ];
+  let with_unknown_directives =
+    { ocaml with
+      directives =
+        Csexp.List [ field "FUTURE-DIRECTIVE" (Atom "value"); Atom "malformed" ]
+    }
+  in
+  if
+    configuration_directives with_unknown_directives
+    <> [ `UNKNOWN_TAG "FUTURE-DIRECTIVE";
+         `ERROR_MSG "Unexpected output from external config reader"
+       ]
+  then fail "legacy directive decoding"
