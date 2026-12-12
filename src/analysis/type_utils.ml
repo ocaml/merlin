@@ -59,7 +59,7 @@ let parse_longident lid =
   in
   let lexer lexbuf = lexer (Lexer_raw.token_without_comments state lexbuf) in
   try Some (Parser_raw.parse_any_longident lexer lexbuf)
-  with Parser_raw.Error -> None
+  with Parser_raw.Error | Lexer_raw.Error _ -> None
 
 let lookup_module name env =
   let path, md = Env.find_module_by_name name env in
