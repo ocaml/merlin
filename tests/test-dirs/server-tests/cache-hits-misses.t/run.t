@@ -222,8 +222,8 @@
   []
   $ cat merlin_logs | grep -A 8 '"cache":'
     "cache": {
-      "reader_phase": "miss",
-      "ppx_phase": "miss",
+      "reader_phase": "hit",
+      "ppx_phase": "hit",
       "typer": { "reused": 1, "typed": 0 },
       "cmt": { "hit": 0, "miss": 0 },
       "cmi": { "hit": 1, "miss": 0 }
@@ -235,8 +235,8 @@
   []
   $ cat merlin_logs | grep -A 8 '"cache":'
     "cache": {
-      "reader_phase": "miss",
-      "ppx_phase": "miss",
+      "reader_phase": "hit",
+      "ppx_phase": "hit",
       "typer": { "reused": 1, "typed": 0 },
       "cmt": { "hit": 0, "miss": 0 },
       "cmi": { "hit": 2, "miss": 0 }

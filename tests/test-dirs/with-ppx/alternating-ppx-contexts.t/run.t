@@ -31,7 +31,7 @@ Changing [-principal] invalidates the cached expansion.
   $ $MERLIN server type-enclosing -position 1:5 -filename context.ml < context.ml | jq -r '.value[0].type'
   string
 
-Returning to the first configuration recomputes the original expansion.
+Returning to the first configuration reuses the original expansion.
 
   $ cat > .merlin <<EOF
   > FLG -ppx $PWD/context_ppx.exe
@@ -41,10 +41,9 @@ Returning to the first configuration recomputes the original expansion.
   int
   $ grep 'Phase cache' -A 1 merlin_logs | sed "s/[0-9]*//g"
   # . Phase cache - Reader phase
-  Cache invalidation
-  --
+  Cache hit
   # . Phase cache - PPX phase
-  Cache invalidation
+  Cache hit
 
 Without the cache, [-principal] correctly changes the expansion.
 

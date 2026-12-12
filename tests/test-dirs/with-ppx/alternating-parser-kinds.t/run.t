@@ -1,5 +1,5 @@
 The source is an interface in A and an implementation in B. Switching back
-to A recovers the correct parse but recomputes both phases.
+to A recovers the correct parse and reuses both phases.
 
   $ echo 'val value : int' > mode.ml
   $ set_suffix() {
@@ -18,7 +18,6 @@ to A recovers the correct parse but recomputes both phases.
   0
   $ grep 'Phase cache' -A 1 merlin_logs | sed "s/[0-9]*//g"
   # . Phase cache - Reader phase
-  Cache invalidation
-  --
+  Cache hit
   # . Phase cache - PPX phase
-  Cache invalidation
+  Cache hit
