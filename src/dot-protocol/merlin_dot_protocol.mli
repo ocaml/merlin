@@ -95,6 +95,7 @@ module Nonempty_list : sig
 
   val create : 'a -> 'a list -> 'a t
   val to_list : 'a t -> 'a list
+  val map : 'a t -> f:('a -> 'b) -> 'b t
 end
 
 type read_error = Unexpected_output of string | Csexp_parse_error of string

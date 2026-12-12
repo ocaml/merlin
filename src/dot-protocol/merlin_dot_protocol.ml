@@ -81,6 +81,10 @@ module Nonempty_list = struct
 
   let create hd tl = { hd; tl }
   let to_list { hd; tl } = hd :: tl
+
+  let map { hd; tl } ~f =
+    let hd = f hd in
+    { hd; tl = List.map ~f tl }
 end
 
 type read_error = Unexpected_output of string | Csexp_parse_error of string
@@ -184,6 +188,39 @@ module Sexp = struct
         List [ Atom "DIRECTIVES"; directives ]
       ]
 
+  let valid_directive = function
+    | List (Atom ("FLG" | "EXT" | "READER") :: args) -> (
+      match args with
+      | [ List items ] ->
+        List.for_all items ~f:(function
+          | Atom _ -> true
+          | List _ -> false)
+      | _ -> false)
+    | List (Atom ("EXCLUDE_QUERY_DIR" | "USE_PPX_CACHE") :: args) ->
+      List.is_empty args
+    | List
+        (Atom
+           ( "B"
+           | "S"
+           | "BH"
+           | "SH"
+           | "CMI"
+           | "CMT"
+           | "INDEX"
+           | "STDLIB"
+           | "SOURCE_ROOT"
+           | "UNIT_NAME"
+           | "WRAPPING_PREFIX"
+           | "SUFFIX"
+           | "ERROR"
+           | "PPX_DEPS" )
+        :: args) -> (
+      match args with
+      | [ Atom _ ] -> true
+      | _ -> false)
+    | List (Atom _ :: _) -> true
+    | _ -> false
+
   let configuration_of_sexp sexp =
     let error message = Error (Unexpected_output message) in
     let duplicate field =
@@ -237,9 +274,11 @@ module Sexp = struct
               loop fields
             | _ ->
               error "Configuration KIND must be implementation or interface"))
-        | List [ Atom "DIRECTIVES"; (List _ as value) ] :: fields -> (
+        | List [ Atom "DIRECTIVES"; (List items as value) ] :: fields -> (
           match !directives with
           | Some _ -> duplicate "DIRECTIVES"
+          | None when not (List.for_all items ~f:valid_directive) ->
+            error "Malformed configuration directive"
           | None ->
             directives := Some value;
             loop fields)

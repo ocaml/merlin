@@ -48,6 +48,9 @@ let () =
     }
   in
   let configurations = Nonempty_list.create ocaml [ melange ] in
+  let modes = Nonempty_list.map configurations ~f:(fun c -> c.mode) in
+  if Nonempty_list.to_list modes <> [ "ocaml"; "melange" ] then
+    fail "map preserves order";
   if
     configuration_directives ocaml
     <> [ `B "_build/default/.foo.objs/byte"; `UNIT_NAME "foo" ]
@@ -166,6 +169,13 @@ let () =
         config ~mode:"" ~is_default:false ~kind:"implementation" "/build/ocaml"
       )
     ];
+  List.iter
+    (fun directive ->
+      let config = { ocaml with directives = List [ directive ] } in
+      expect_error "malformed directive"
+        (configurations_of_sexp
+           (configurations_to_sexp (Nonempty_list.create config []))))
+    [ Atom "invalid"; field "B" (List []); field "FLG" (List [ List [] ]) ];
   expect_error "duplicate mode keys"
     (configurations_of_sexp
        (response
