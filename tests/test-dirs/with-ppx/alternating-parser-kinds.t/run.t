@@ -22,3 +22,5 @@ to A recovers the correct parse but recomputes both phases.
   --
   # . Phase cache - PPX phase
   Cache invalidation
+
+  $ $MERLIN server stop-server
