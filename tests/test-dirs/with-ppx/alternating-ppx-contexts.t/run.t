@@ -52,3 +52,5 @@ Without the cache, [-principal] correctly changes the expansion.
   > EOF
   $ $MERLIN server type-enclosing -position 1:5 -filename context.ml < context.ml | jq -r '.value[0].type'
   string
+
+  $ $MERLIN server stop-server

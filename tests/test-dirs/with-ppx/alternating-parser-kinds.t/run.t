@@ -21,3 +21,5 @@ to A recovers the correct parse and reuses both phases.
   Cache hit
   # . Phase cache - PPX phase
   Cache hit
+
+  $ $MERLIN server stop-server
