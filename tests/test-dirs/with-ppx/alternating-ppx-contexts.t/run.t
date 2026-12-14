@@ -16,7 +16,7 @@ type of a binding depending on [-principal], without changing its command.
   $ $OCAMLC -I +compiler-libs ocamlcommon.cma context_ppx.ml -o context_ppx.exe
   $ echo 'let value = 0' > context.ml
   $ cat > .merlin <<EOF
-  > FLG -ppx $PWD/context_ppx.exe
+  > FLG -ppx ./context_ppx.exe
   > USE_PPX_CACHE
   > EOF
   $ $MERLIN server type-enclosing -position 1:5 -filename context.ml < context.ml | jq -r '.value[0].type'
@@ -25,7 +25,7 @@ type of a binding depending on [-principal], without changing its command.
 Changing [-principal] invalidates the cached expansion.
 
   $ cat > .merlin <<EOF
-  > FLG -ppx $PWD/context_ppx.exe -principal
+  > FLG -ppx ./context_ppx.exe -principal
   > USE_PPX_CACHE
   > EOF
   $ $MERLIN server type-enclosing -position 1:5 -filename context.ml < context.ml | jq -r '.value[0].type'
@@ -34,7 +34,7 @@ Changing [-principal] invalidates the cached expansion.
 Returning to the first configuration reuses the original expansion.
 
   $ cat > .merlin <<EOF
-  > FLG -ppx $PWD/context_ppx.exe
+  > FLG -ppx ./context_ppx.exe
   > USE_PPX_CACHE
   > EOF
   $ $MERLIN server type-enclosing -position 1:5 -filename context.ml -log-file merlin_logs < context.ml | jq -r '.value[0].type'
@@ -48,7 +48,7 @@ Returning to the first configuration reuses the original expansion.
 Without the cache, [-principal] correctly changes the expansion.
 
   $ cat > .merlin <<EOF
-  > FLG -ppx $PWD/context_ppx.exe -principal
+  > FLG -ppx ./context_ppx.exe -principal
   > EOF
   $ $MERLIN server type-enclosing -position 1:5 -filename context.ml < context.ml | jq -r '.value[0].type'
   string
