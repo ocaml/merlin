@@ -12,7 +12,14 @@ type result
 type typedtree =
   [ `Interface of Typedtree.signature | `Implementation of Typedtree.structure ]
 
-type typer_cache_stats = Miss | Hit of { reused : int; typed : int }
+type typer_cache_stats =
+  | Miss
+      (** No matching unit was found in the typer cache (e.g. cold start,
+          different filename/merlin options, or changed dependencies). *)
+  | Hit of { reused : int; typed : int }
+      (** A matching unit was found in the typer cache; [reused] is the number
+          of cached items that could be reused (which may be [0]) and [typed] is
+          the number of items that had to be typed. *)
 
 type index = Longident.t Location.loc list Shape.Uid.Map.t
 

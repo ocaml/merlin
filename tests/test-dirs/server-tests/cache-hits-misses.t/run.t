@@ -57,7 +57,7 @@
     "cache": {
       "reader_phase": "miss",
       "ppx_phase": "miss",
-      "typer": "miss",
+      "typer": { "reused": 0, "typed": 1 },
       "cmt": { "hit": 0, "miss": 0 },
       "cmi": { "hit": 1, "miss": 0 }
     },
@@ -244,7 +244,7 @@
     "query_num": 13
   }
 
-10. bug: complete-prefix and expand-prefix always report "miss" for reader_phase, ppx_phase, and typer
+10. complete-prefix and expand-prefix accurately report cache hits for reader_phase, ppx_phase, and typer:
 
   $ $MERLIN server complete-prefix -position 1:9 -prefix "A." -log-file merlin_logs -filename ./b.ml < ./b.ml | jq ".value.entries | length"
   1
