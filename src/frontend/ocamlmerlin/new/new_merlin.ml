@@ -47,9 +47,9 @@ let commands_help () =
       print_endline doc)
     New_commands.all_commands
 
-let run =
-  let query_num = ref (-1) in
-  function
+let query_num = ref (-1)
+
+let run ~fail_on_error ic = function
   | [] ->
     usage ();
     1
@@ -109,9 +109,9 @@ let run =
               (float_of_int (60 * Mconfig.(config.merlin.cache_lifespan)))
             ();
           File_id.with_cache @@ fun () ->
-          let source = Msource.make (Misc.string_of_file stdin) in
+          let source = Msource.make (Misc.string_of_file ic) in
           let pipeline = Mpipeline.make config source in
-          let json =
+          let class_, json =
             let class_, message =
               Printexc.record_backtrace true;
               match
@@ -152,25 +152,29 @@ let run =
               `String (Printf.sprintf "%s: %s" section msg)
             in
             let format_timing (k, v) = (k, `Int (int_of_float (0.5 +. v))) in
-            `Assoc
-              [ ("class", `String class_);
-                ("value", message);
-                ("notifications", `List (List.rev_map notify !notifications));
-                ("timing", `Assoc (List.map format_timing timing));
-                ("heap_mbytes", `Int heap_mbytes);
-                ("cache", Mpipeline.cache_information pipeline);
-                ("query_num", `Int !query_num)
-              ]
+            let json =
+              `Assoc
+                [ ("class", `String class_);
+                  ("value", message);
+                  ("notifications", `List (List.rev_map notify !notifications));
+                  ("timing", `Assoc (List.map format_timing timing));
+                  ("heap_mbytes", `Int heap_mbytes);
+                  ("cache", Mpipeline.cache_information pipeline);
+                  ("query_num", `Int !query_num)
+                ]
+            in
+            (class_, json)
           in
           log ~title:"run(result)" "%a" Logger.json (fun () -> json);
           begin match Mconfig.(config.merlin.protocol) with
           | `Sexp -> Sexp.tell_sexp print_string (Sexp.of_json json)
           | `Json -> Yojson.Basic.to_channel stdout json
           end;
-          print_newline ()
+          print_newline ();
+          if fail_on_error && not (String.equal class_ "return") then 1 else 0
         end
       with
-      | () -> 0
+      | code -> code
       | exception exn ->
         prerr_endline ("Exception: " ^ Printexc.to_string exn);
         1))
@@ -185,7 +189,7 @@ let with_wd ~wd ~old_wd f args =
       old_wd;
     f args
 
-let run ~new_env wd args =
+let run ?(fail_on_error = false) ?(ic = stdin) ~new_env wd args =
   begin match new_env with
   | Some env ->
     Os_ipc.merlin_set_environ env;
@@ -195,10 +199,10 @@ let run ~new_env wd args =
   let old_wd = Sys.getcwd () in
   let run args () =
     match wd with
-    | Some wd -> with_wd ~wd ~old_wd run args
+    | Some wd -> with_wd ~wd ~old_wd (run ~fail_on_error ic) args
     | None ->
       log ~title:"run" "No working directory specified (old wd: %S)" old_wd;
-      run args
+      run ~fail_on_error ic args
   in
   let `Log_file_path log_file, `Log_sections sections = Log_info.get () in
   Logger.with_log_file log_file ~sections @@ run args

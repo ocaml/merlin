@@ -61,11 +61,52 @@ module Server = struct
       Os_ipc.server_close server
 end
 
+let run_batch path =
+  try
+    let path =
+      match path with
+      | [ path ] -> path
+      | _ -> failwith (Printf.sprintf "Usage: %s batch <file>" Sys.argv.(0))
+    in
+    let ic = In_channel.open_text path in
+    Fun.protect
+      ~finally:(fun () -> In_channel.close ic)
+      (fun () ->
+        let rec loop exit_code =
+          match In_channel.input_line ic with
+          | None -> exit_code
+          | Some "" -> loop exit_code
+          | Some line ->
+            let args, file =
+              match Std.Shell.split_command line with
+              | _merlin :: _mode :: rest -> (
+                match List.rev rest with
+                | file :: "<" :: rev_args -> (List.rev rev_args, file)
+                | _ -> failwith ("expected a command but got: " ^ line))
+              | _ -> failwith ("bad command: got " ^ line)
+            in
+            let file_ic = In_channel.open_text file in
+            let code =
+              Fun.protect
+                ~finally:(fun () -> In_channel.close file_ic)
+                (fun () ->
+                  New_merlin.run ~fail_on_error:true ~ic:file_ic ~new_env:None
+                    None args)
+            in
+            let exit_code = if code <> 0 then code else exit_code in
+            loop exit_code
+        in
+        loop 0)
+  with Failure msg | Sys_error msg ->
+    Printf.eprintf "%s\n%!" msg;
+    1
+
 let main () =
   (* Setup env for extensions *)
   Unix.putenv "__MERLIN_MASTER_PID" (string_of_int (Unix.getpid ()));
   match List.tl (Array.to_list Sys.argv) with
   | "single" :: args -> exit (New_merlin.run ~new_env:None None args)
+  | "batch" :: path -> exit (run_batch path)
   | "old-protocol" :: args -> Old_merlin.run args
   | [ "server"; socket_path; socket_fd ] -> Server.start socket_path socket_fd
   | ("-help" | "--help" | "-h" | "server") :: _ ->
@@ -77,7 +118,8 @@ let main () =
        - 'single' is a simpler frontend that reads input from stdin,\n\
       \  processes a single query and outputs result on stdout.\n\n\
        - 'server' works like 'single', but uses a background process to\n\
-      \  speedup processing.\n\
+      \  speedup processing.\n\n\
+       - 'batch' executes a list of commands from a file in a single process.\n\
        If no frontend is specified, it defaults to 'old-protocol' for\n\
        compatibility with existing editors.\n"
       Sys.argv.(0)

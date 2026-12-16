@@ -12,6 +12,7 @@ unreleased
     - Fix crash on method bodies for `case-analysis` (#2164 fixes #2112)
     - Update digest method to BLAKE128 (#2174 fixes #2173)
     - Fix merlinpp not removing temporary files (#1801, partly fixes #1802)
+    - Add a `batch` mode to execute commands written in a file in a single process (#2170)
 
 merlin 5.9.1
 ============
