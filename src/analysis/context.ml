@@ -77,7 +77,15 @@ let cursor_on_longident_end ~cursor:cursor_pos
 let inspect_pattern (type a) ~cursor ~lid (p : a Typedtree.general_pattern) =
   log ~title:"inspect_context" "%a" Logger.fmt (fun fmt ->
       Format.fprintf fmt "current pattern is: %a" (Printtyped.pattern 0) p);
+  let cursor_on_unpack_signature =
+    List.exists p.pat_extra ~f:(function
+      | Typedtree.Tpat_unpack (Some { tpt_txt = { loc; _ }; _ }), _, _ ->
+        Lexing.compare_pos loc.loc_start cursor <= 0
+        && Lexing.compare_pos cursor loc.loc_end <= 0
+      | _ -> false)
+  in
   match p.pat_desc with
+  | _ when cursor_on_unpack_signature -> Some Module_type
   | Tpat_any when Longident.last lid = "_" -> None
   | Tpat_var (_, str_loc, _) when Longident.last lid = str_loc.txt -> None
   | Tpat_alias (_, _, str_loc, _, _) when Longident.last lid = str_loc.txt ->
