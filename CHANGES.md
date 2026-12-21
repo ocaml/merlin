@@ -12,6 +12,7 @@ unreleased
     - Fix crash on method bodies for `case-analysis` (#2164 fixes #2112)
     - Update digest method to BLAKE128 (#2174 fixes #2173)
     - Fix merlinpp not removing temporary files (#1801, partly fixes #1802)
+    - Improved `enclosing` query by using the unpreprocessed parsetree (#2176)
 
 merlin 5.9.1
 ============
