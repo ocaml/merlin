@@ -35,13 +35,6 @@ val fold_node :
   (Env.t -> Browse_raw.node -> 'a -> 'a) -> Env.t -> Browse_raw.node -> 'a -> 'a
 val node_loc : Browse_raw.node -> Location.t
 val node_merlin_loc : Browse_raw.node -> Location.t
-
-(** When a node is inside parenthesis or [begin ... end], the node's location
-    contains the delimiters. The locs returned by this function is the location
-    of the node inside the delimiters. In case of nesting, such as [((x))]
-    multiple locations are returned: the one for [(x)] and the one for [x]. *)
-val node_loc_stack : Browse_raw.node -> Location.t list
-
 val leaf_node : t -> Env.t * node
 val drop_leaf : t -> t option
 
@@ -79,21 +72,22 @@ end
  * asking for node from cursor position will return context of "tail".
  * Returns the matching node and all its ancestors or the empty list. *)
 val deepest_before :
-  ?disambiguate:Tie_breaker.t -> Lexing.position -> t list -> t
+  ?disambiguate:Tie_breaker.t -> Lexing.position -> Env.t * node -> t
 
 val select_open_node : t -> (Path.t * Longident.t * t) option
 
-val enclosing : ?disambiguate:Tie_breaker.t -> Lexing.position -> t list -> t
+val enclosing :
+  ?disambiguate:Tie_breaker.t -> Lexing.position -> Env.t * node -> t
 
 val range_enclosing :
-  start:Lexing.position -> stop:Lexing.position -> t list -> t
+  start:Lexing.position -> stop:Lexing.position -> Env.t * node -> t
 
-val of_structure : Typedtree.structure -> t
-val of_signature : Typedtree.signature -> t
+val of_structure : Typedtree.structure -> Env.t * node
+val of_signature : Typedtree.signature -> Env.t * node
 
 val of_typedtree :
   [ `Implementation of Typedtree.structure | `Interface of Typedtree.signature ] ->
-  t
+  Env.t * node
 
 val node_of_binary_part : Env.t -> Cmt_format.binary_part -> node
 

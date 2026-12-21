@@ -147,7 +147,7 @@ let dump pipeline = function
   | [ `String "browse" ] ->
     let typer = Mpipeline.typer_result pipeline in
     let structure = Mbrowse.of_typedtree (Mtyper.get_typedtree typer) in
-    Browse_misc.dump_browse (snd (Mbrowse.leaf_node structure))
+    Browse_misc.dump_browse (snd structure)
   | [ `String "current-level" ] ->
     let _typer = Mpipeline.typer_result pipeline in
     `Int (Ctype.get_current_level ())
@@ -209,8 +209,7 @@ let dispatch pipeline (type a) : a Query_protocol.t -> a = function
     let verbosity = verbosity pipeline in
     let pos = Mpipeline.get_lexing_pos pipeline pos in
     let structures =
-      Mbrowse.enclosing pos
-        [ Mbrowse.of_typedtree (Mtyper.get_typedtree typer) ]
+      Mbrowse.enclosing pos (Mbrowse.of_typedtree (Mtyper.get_typedtree typer))
     in
     let path =
       match structures with
@@ -289,14 +288,15 @@ let dispatch pipeline (type a) : a Query_protocol.t -> a = function
             ret (`String printed_type)
           else ret (`Index i))
   | Enclosing (pos, stop) ->
-    let typer = Mpipeline.typer_result pipeline in
-    let structures = Mbrowse.of_typedtree (Mtyper.get_typedtree typer) in
+    let reader = Mpipeline.reader_parsetree pipeline in
+    let structures = Mbrowse_parsetree.of_parsetree reader in
     let pos = Mpipeline.get_lexing_pos pipeline pos in
     let stop = Option.map ~f:(Mpipeline.get_lexing_pos pipeline) stop in
     let mbrowse =
       match stop with
-      | Some stop -> Mbrowse.range_enclosing ~start:pos ~stop [ structures ]
-      | None -> Mbrowse.enclosing pos [ structures ]
+      | Some stop ->
+        Mbrowse_parsetree.range_enclosing ~start:pos ~stop structures
+      | None -> Mbrowse_parsetree.enclosing pos structures
     in
     let range =
       let loc_end = Option.value ~default:pos stop in
@@ -309,7 +309,7 @@ let dispatch pipeline (type a) : a Query_protocol.t -> a = function
     let structures = Mbrowse.of_typedtree local_defs in
     let pos = Mpipeline.get_lexing_pos pipeline pos in
     let node =
-      match Mbrowse.enclosing pos [ structures ] with
+      match Mbrowse.enclosing pos structures with
       | path :: _ -> Some path
       | [] -> None
     in
@@ -355,7 +355,7 @@ let dispatch pipeline (type a) : a Query_protocol.t -> a = function
     let result =
       let open Option.Infix in
       let* env, node =
-        match Mbrowse.enclosing pos [ structures ] with
+        match Mbrowse.enclosing pos structures with
         | path :: _ -> Some path
         | [] -> None
       in
@@ -626,7 +626,7 @@ let dispatch pipeline (type a) : a Query_protocol.t -> a = function
     let pos_start = Mpipeline.get_lexing_pos pipeline pos_start in
     let pos_end = Mpipeline.get_lexing_pos pipeline pos_end in
     let browse = Mbrowse.of_typedtree (Mtyper.get_typedtree typer) in
-    let nodes = Mbrowse.enclosing pos_start [ browse ] in
+    let nodes = Mbrowse.enclosing pos_start browse in
     let dump_node (_, node) =
       let { Location.loc_start; loc_end; _ } = Mbrowse.node_loc node in
       let l1, c1 = Lexing.split_pos loc_start in
@@ -672,7 +672,7 @@ let dispatch pipeline (type a) : a Query_protocol.t -> a = function
       | `Mod module_type -> (
         (* For module_expr holes we need the type of the next enclosing
            to get a useful result *)
-        match Mbrowse.enclosing loc.Location.loc_start [ nodes ] with
+        match Mbrowse.enclosing loc.Location.loc_start nodes with
         | _ :: (_, Browse_raw.Module_expr { mod_type; _ }) :: _ ->
           Printtyp.modtype env ppf mod_type
         | _ -> Printtyp.modtype env ppf module_type)
@@ -682,7 +682,7 @@ let dispatch pipeline (type a) : a Query_protocol.t -> a = function
           Printtyp.wrap_printing_env env ~verbosity (print ~nodes loc env type_);
           (loc, Format.flush_str_formatter ()))
     in
-    List.concat_map ~f:loc_and_types_of_holes nodes
+    loc_and_types_of_holes nodes
   | Construct (pos, with_values, depth) ->
     let values_scope =
       match with_values with
@@ -694,7 +694,7 @@ let dispatch pipeline (type a) : a Query_protocol.t -> a = function
     let typer = Mpipeline.typer_result pipeline in
     let typedtree = Mtyper.get_typedtree typer in
     let pos = Mpipeline.get_lexing_pos pipeline pos in
-    let structures = Mbrowse.enclosing pos [ Mbrowse.of_typedtree typedtree ] in
+    let structures = Mbrowse.enclosing pos (Mbrowse.of_typedtree typedtree) in
     begin match structures with
     | ( _,
         (Browse_raw.Module_expr { mod_desc = Tmod_typed_hole; _ } as

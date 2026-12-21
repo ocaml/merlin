@@ -42,7 +42,7 @@ val default_env : Env.t
   *)
 val of_node : ?env:Env.t -> Mbrowse.node -> t
 
-val of_browse : Mbrowse.t -> t
+val of_browse : Env.t * Mbrowse.node -> t
 
 val dummy : t
 

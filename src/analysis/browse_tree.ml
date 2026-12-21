@@ -51,7 +51,7 @@ let of_node ?(env = default_env) node =
   one (Browse_raw.node_update_env env node) node
 
 let of_browse b =
-  let env, node = Mbrowse.leaf_node b in
+  let env, node = b in
   of_node ~env node
 
 let dummy =
