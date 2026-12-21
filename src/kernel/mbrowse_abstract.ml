@@ -13,6 +13,29 @@ module type Node = sig
   val has_attr : name:string -> node -> bool
 end
 
+module type S = sig
+  type node
+  type t = node list
+
+  val fold_node : (node -> 'acc -> 'acc) -> node -> 'acc -> 'acc
+  val node_loc : node -> Warnings.loc
+  val node_merlin_loc : node -> Warnings.loc
+  val leaf_node : t -> node
+
+  module Tie_breaker2 : sig
+    type tie_break = Prefer_first | Prefer_second
+    type t = node -> node -> tie_break option
+  end
+
+  val enclosing : ?disambiguate:Tie_breaker2.t -> Lexing.position -> node -> t
+
+  val deepest_before :
+    ?disambiguate:Tie_breaker2.t -> Lexing.position -> node -> t
+
+  val range_enclosing :
+    start:Lexing.position -> stop:Lexing.position -> node -> t
+end
+
 module Make (Node : Node) = struct
   include Node
 

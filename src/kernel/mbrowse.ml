@@ -79,9 +79,8 @@ type t = (Env.t * node) list
 module Tie_breaker = struct
   include Tie_breaker2
 
-  type t = node -> node -> tie_break option
-
-  let prefer_expression (node1 : node) (node2 : node) : tie_break option =
+  let prefer_expression ((_, node1) : Env.t * node) ((_, node2) : Env.t * node)
+      : tie_break option =
     match (node1, node2) with
     | Expression _, Expression _ -> None
     | Expression _, _ -> Some Prefer_first
@@ -103,16 +102,6 @@ let node_loc node = node_loc (Env.empty, node)
 
 (* Fuzzy locations, more likely to locate the appropriate node *)
 let node_merlin_loc node = node_merlin_loc (Env.empty, node)
-
-let ignore_env f (_env, node1) (_env, node2) = f node1 node2
-
-let enclosing ?disambiguate =
-  let disambiguate = Option.map ~f:ignore_env disambiguate in
-  enclosing ?disambiguate
-
-let deepest_before ?disambiguate =
-  let disambiguate = Option.map ~f:ignore_env disambiguate in
-  deepest_before ?disambiguate
 
 (* Select open nodes *)
 

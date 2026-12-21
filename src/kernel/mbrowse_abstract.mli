@@ -20,8 +20,9 @@ module type Node = sig
   val has_attr : name:string -> node -> bool
 end
 
-module Make : (Node : Node) -> sig
-  type node = Node.node
+(** The signature of the generic mbrowse algorithm, as produced by {!Make}. *)
+module type S = sig
+  type node
 
   (** A list where each node is a direct child of the next one in the
       list. Let's call that a genealogy list (compared to humans, nodes perform
@@ -42,14 +43,27 @@ module Make : (Node : Node) -> sig
   (** The node closest to the cursor. *)
   val leaf_node : t -> node
 
-  (** A module to adjust which node to enter, in case of children with
-      overlapping location (which can happen, even without [loc_ghost], in case
-      of punning).
+  (** Some nodes in the tree may share the same, non-ghost, location, while
+      being different. One example of this is let-punning:
+
+      {@ocaml[
+      let+ x in
+      ]}
+
+      Both [x] as an expression and as a pattern share the exact same location.
+
+      This module is about tie-breaking those cases to select the node that we
+      want.
 
       The [2] in the name is because OCaml does not allow to shadow included
       modules the same way it does for values or types. *)
   module Tie_breaker2 : sig
     type tie_break = Prefer_first | Prefer_second
+
+    (** If [f : t], then [f node1 node2] answers:
+        - [Some Prefer_first] to select [node1]
+        - [Some Prefer_second] to select [node2]
+        - [None] to let the default disambiguation mechanism break the tie. *)
     type t = node -> node -> tie_break option
   end
 
@@ -86,3 +100,5 @@ module Make : (Node : Node) -> sig
   val range_enclosing :
     start:Lexing.position -> stop:Lexing.position -> node -> t
 end
+
+module Make : (Node : Node) -> S with type node = Node.node
