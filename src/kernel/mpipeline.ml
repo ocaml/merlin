@@ -297,10 +297,11 @@ let process ?state ?(pp_time = ref 0.0) ?(reader_time = ref 0.0)
              Some "source preprocessor usage"
            | true, None -> None
          in
+         let update_cache = not (Option.is_some for_completion) in
          let { Reader_with_cache.output = { result; cache_version };
                cache_was_hit
              } =
-           Reader_with_cache.apply ~cache_disabling
+           Reader_with_cache.apply ~cache_disabling ~update_cache
              { source; for_completion; config }
          in
          reader_cache_hit := cache_was_hit;
@@ -330,8 +331,9 @@ let process ?state ?(pp_time = ref 0.0) ?(reader_time = ref 0.0)
            | Some v -> (None, Ppx_phase.Version v)
            | None -> (Some "reader cache is disabled", Off)
          in
+         let update_cache = not (Option.is_some for_completion) in
          let { Ppx_with_cache.output = parsetree; cache_was_hit } =
-           Ppx_with_cache.apply ~cache_disabling
+           Ppx_with_cache.apply ~cache_disabling ~update_cache
              { parsetree; config; reader_cache }
          in
          ppx_cache_hit := cache_was_hit;

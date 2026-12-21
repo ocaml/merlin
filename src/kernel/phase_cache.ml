@@ -22,7 +22,8 @@ module With_cache (Phase : S) = struct
 
   let cache = ref None
 
-  let apply ?(cache_disabling = None) ?(force_invalidation = false) input =
+  let apply ?(cache_disabling = None) ?(force_invalidation = false)
+      ?(update_cache = true) input =
     let title = Phase.title in
     match cache_disabling with
     | Some reason ->
@@ -36,7 +37,8 @@ module With_cache (Phase : S) = struct
       | None, Ok new_fingerprint ->
         log ~title "Cache wasn't populated\n";
         let output = Phase.f input in
-        cache := Some { fingerprint = new_fingerprint; output };
+        if update_cache then
+          cache := Some { fingerprint = new_fingerprint; output };
         { output; cache_was_hit = false }
       | Some { fingerprint; output }, Ok new_fingerprint ->
         if
@@ -45,10 +47,14 @@ module With_cache (Phase : S) = struct
         then (
           log ~title "Cache hit";
           { output; cache_was_hit = true })
-        else (
+        else if update_cache then (
           log ~title "Cache invalidation";
           let output = Phase.f input in
           cache := Some { fingerprint = new_fingerprint; output };
+          { output; cache_was_hit = false })
+        else (
+          log ~title "Cache miss (not updating cache)";
+          let output = Phase.f input in
           { output; cache_was_hit = false })
       | (None | Some _), Error err ->
         log ~title "Cache workflow is incomplete: %s" err;

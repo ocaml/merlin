@@ -40,13 +40,21 @@ The complete-prefix command returns the field names
     }
   ]
 
-The reader cache was invalidated from previous non-for-completetion command
+The completion query misses the cache without overwriting it
   $ cat merlin_logs | grep 'Phase cache' -A 1 | sed "s/[0-9]*//g"
   # . Phase cache - Reader phase
-  Cache invalidation
+  Cache miss (not updating cache)
   --
   # . Phase cache - PPX phase
-  Cache invalidation
+  Cache miss (not updating cache)
+
+A subsequent non-completion query on the unchanged buffer still hits both caches
+  $ $MERLIN server inlay-hints -start start -end end -filename a.ml -log-file merlin_logs 1> /dev/null <a.ml
+  $ cat merlin_logs | grep 'Phase cache' -A 1 | sed "s/[0-9]*//g"
+  # . Phase cache - Reader phase
+  Cache hit
+  # . Phase cache - PPX phase
+  Cache hit
 
 Stop server
   $ $MERLIN server stop-server
