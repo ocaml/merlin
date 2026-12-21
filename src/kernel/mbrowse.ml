@@ -33,8 +33,8 @@ open Browse_raw
 include Mbrowse_abstract.Make (struct
   include Browse_raw
 
-  (* We need to wrap some of the functions included above because we need the
-     environment and node as tuple rather than separate arguments.
+  (* We need to uncurry some of the functions included above because the functor
+     expects the environment and node as tuple rather than separate arguments.
 
      TODO PEC: Should we change the interface of Browse_raw and get rid of all
      the definitions below? *)
@@ -67,12 +67,11 @@ end)
 
 let node_of_binary_part = Browse_raw.node_of_binary_part
 
-(* We need to wrap the functions included above because we want the environment
-   and node as separate arguments rather than a tuple.
+(* The interface expects currified [Env.t -> node -> ...] but the functor gave
+   us uncurrified tuple input.
 
-   TODO PEC: Should we change the interface and get rid of all the definitions
-   below?
-*)
+   TODO: should we change the Mbrowse interface and get rid of the currification
+   below? *)
 
 type node = Browse_raw.node
 type t = (Env.t * node) list
@@ -105,18 +104,14 @@ let node_loc node = node_loc (Env.empty, node)
 (* Fuzzy locations, more likely to locate the appropriate node *)
 let node_merlin_loc node = node_merlin_loc (Env.empty, node)
 
-let envify_disambiguate disambiguate =
-  Option.map
-    ~f:(fun disambiguate (_env, node1) (_env, node2) ->
-      disambiguate node1 node2)
-    disambiguate
+let ignore_env f (_env, node1) (_env, node2) = f node1 node2
 
 let enclosing ?disambiguate =
-  let disambiguate = envify_disambiguate disambiguate in
+  let disambiguate = Option.map ~f:ignore_env disambiguate in
   enclosing ?disambiguate
 
 let deepest_before ?disambiguate =
-  let disambiguate = envify_disambiguate disambiguate in
+  let disambiguate = Option.map ~f:ignore_env disambiguate in
   deepest_before ?disambiguate
 
 (* Select open nodes *)
