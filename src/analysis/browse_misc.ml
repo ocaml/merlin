@@ -123,8 +123,8 @@ let dump_browse node =
           `String (txt ^ if payload = Parsetree.PStr [] then "" else " _") )
       ]
   in
-  let rec append env node acc =
-    let loc = Mbrowse.node_loc node in
+  let rec append ((_env, node) as t) acc =
+    let loc = Mbrowse.node_loc t in
     `Assoc
       [ ("filename", `String loc.Location.loc_start.Lexing.pos_fname);
         ("start", Lexing.json_of_position loc.Location.loc_start);
@@ -132,13 +132,13 @@ let dump_browse node =
         ("ghost", `Bool loc.Location.loc_ghost);
         ("attrs", `List (List.map ~f:attr (Browse_raw.node_attributes node)));
         ("kind", `String (Browse_raw.string_of_node node));
-        ("children", dump_list env node)
+        ("children", dump_list t)
       ]
     :: acc
-  and dump_list env node =
-    `List (List.sort ~cmp:compare @@ Mbrowse.fold_node append env node [])
+  and dump_list t =
+    `List (List.sort ~cmp:compare @@ Mbrowse.fold_node append t [])
   in
-  `List (append Env.empty node [])
+  `List (append (Env.empty, node) [])
 
 let annotate_tail_calls (ts : Mbrowse.t) :
     (Env.t * Browse_raw.node * Query_protocol.is_tail_position) list =

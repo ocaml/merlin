@@ -462,7 +462,7 @@ let largest_expr_between ~start ~stop nodes =
       ~into:{ Location.loc_start = start; loc_end = stop; loc_ghost = true }
   in
   let rec select_among_child env node =
-    let node_loc = Mbrowse.node_loc node in
+    let node_loc = Mbrowse.node_loc (env, node) in
     match node with
     | Expression expr
       when node_loc.loc_ghost = false && is_inside_region node_loc ->

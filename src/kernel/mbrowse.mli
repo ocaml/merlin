@@ -26,19 +26,9 @@
 
    )* }}} *)
 
-type node = Browse_raw.node
-
 (** The generic mbrowse algorithm, instantiated on typedtree nodes paired with
     their environment. *)
-include Mbrowse_abstract.S with type node := Env.t * node
-
-(** Same as the included [fold_node], with the environment curried. *)
-val fold_node :
-  (Env.t -> Browse_raw.node -> 'a -> 'a) -> Env.t -> Browse_raw.node -> 'a -> 'a
-
-val node_loc : Browse_raw.node -> Location.t
-
-val node_merlin_loc : Browse_raw.node -> Location.t
+include Mbrowse_abstract.S with type node = Env.t * Browse_raw.node
 
 val drop_leaf : t -> t option
 
@@ -53,14 +43,14 @@ end
 
 val select_open_node : t -> (Path.t * Longident.t * t) option
 
-val of_structure : Typedtree.structure -> Env.t * node
-val of_signature : Typedtree.signature -> Env.t * node
+val of_structure : Typedtree.structure -> node
+val of_signature : Typedtree.signature -> node
 
 val of_typedtree :
   [ `Implementation of Typedtree.structure | `Interface of Typedtree.signature ] ->
-  Env.t * node
+  node
 
-val node_of_binary_part : Env.t -> Cmt_format.binary_part -> node
+val node_of_binary_part : Env.t -> Cmt_format.binary_part -> Browse_raw.node
 
 (** Identify nodes introduced by recovery *)
 val is_recovered_expression : Typedtree.expression -> bool
@@ -77,5 +67,5 @@ val optional_label_sugar :
 
 (** {1 Dump} *)
 
-val print_node : unit -> node -> string
+val print_node : unit -> Browse_raw.node -> string
 val print : unit -> t -> string

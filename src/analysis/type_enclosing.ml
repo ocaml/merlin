@@ -44,7 +44,7 @@ let print_type ~verbosity type_info =
 let from_nodes ~path =
   let aux (env, node, tail) =
     let open Browse_raw in
-    let ret x = Some (Mbrowse.node_loc node, x, tail) in
+    let ret x = Some (Mbrowse.node_loc (env, node), x, tail) in
     let filter_method_arrow exp_type =
       (* Method types show the class as first parameter:
             [#c -> unit]

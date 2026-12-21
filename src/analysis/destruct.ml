@@ -192,7 +192,7 @@ and from_type_decl env path texpr =
 
 let rec needs_parentheses = function
   | [] -> false
-  | t :: ts -> (
+  | (_env, t) :: ts -> (
     match t with
     | Structure _ | Structure_item _ | Value_binding _ -> false
     | Expression e ->
@@ -211,7 +211,7 @@ let rec needs_parentheses = function
 
 let rec get_match = function
   | [] -> assert false
-  | parent :: parents -> (
+  | (_env, parent) :: parents -> (
     match parent with
     | Case _ | Pattern _ ->
       (* We are still in the same branch, going up. *)
@@ -258,12 +258,12 @@ let collect_every_pattern_for_let_binding vb =
 let collect_every_pattern_for_expression parent =
   let patterns =
     Mbrowse.fold_node
-      (fun env node acc ->
+      (fun ((_env, node) as t) acc ->
         match node with
         | Pattern _ -> (* Not expected here *) raise Nothing_to_do
         | Case _ ->
           Mbrowse.fold_node
-            (fun _env node acc ->
+            (fun (_env, node) acc ->
               match node with
               | Pattern p ->
                 let ill_typed_pred =
@@ -286,17 +286,17 @@ let collect_every_pattern_for_expression parent =
                     end
                   end
               | _ -> acc)
-            env node acc
+            t acc
         | _ -> acc)
-      Env.empty parent []
+      parent []
   in
   let loc =
     Mbrowse.fold_node
-      (fun _ node acc ->
+      (fun t acc ->
         let open Location in
-        let loc = Mbrowse.node_loc node in
+        let loc = Mbrowse.node_loc t in
         if Lexing.compare_pos loc.loc_end acc.loc_end > 0 then loc else acc)
-      Env.empty parent Location.none
+      parent Location.none
   in
   (loc, patterns)
 
@@ -307,8 +307,8 @@ let collect_function_pattern loc param_pattern =
 
 let rec get_every_pattern loc = function
   | [] -> assert false
-  | parent :: parents -> (
-    match parent with
+  | ((_env, node) as parent) :: parents -> (
+    match node with
     | Case _ | Pattern _ ->
       (* We are still in the same branch, going up. *)
       get_every_pattern loc parents
@@ -336,7 +336,7 @@ let rec get_every_pattern loc = function
     | Value_binding vb -> collect_every_pattern_for_let_binding vb
     | _ ->
       (* We were not in a match *)
-      let s = Mbrowse.print_node () parent in
+      let s = Mbrowse.print_node () node in
       raise (Not_allowed s))
 
 let rec destructible patt =
@@ -521,7 +521,7 @@ let find_branch patterns sub =
    reconstructed with the label. ie: [{a; b}] with destruction on [a]
    becomes [{a = destruct_result; b}]. *)
 let find_field_name_for_punned_field patt = function
-  | Pattern { pat_desc = Tpat_record (fields, _); _ } :: _ ->
+  | (_env, Pattern { pat_desc = Tpat_record (fields, _); _ }) :: _ ->
     List.find_opt
       ~f:(fun (_, _, opat) ->
         let ppat_loc = patt.Typedtree.pat_loc
@@ -803,17 +803,17 @@ let destruct_pattern (type a) (patt : a Typedtree.general_pattern) config source
     refine_complete_match parents patt config source patterns
   | patterns -> refine_partial_match last_case_loc config source patterns
 
-let rec destruct_record config source selected_node = function
-  | (Expression { exp_desc = Texp_field _; _ } as parent) :: rest ->
+let rec destruct_record config source (_env, selected_node) = function
+  | ((_env, Expression { exp_desc = Texp_field _; _ }) as parent) :: rest ->
     node config source parent rest
-  | Expression e :: rest -> node config source (Expression e) rest
+  | ((_env, Expression _) as parent) :: rest -> node config source parent rest
   | _ -> raise (Not_allowed (string_of_node selected_node))
 
 and node config source selected_node parents =
   let loc = Mbrowse.node_loc selected_node in
   match selected_node with
-  | Record_field (`Expression _, _, _) ->
+  | _env, Record_field (`Expression _, _, _) ->
     destruct_record config source selected_node parents
-  | Expression expr -> destruct_expression loc config source parents expr
-  | Pattern patt -> destruct_pattern patt config source loc parents
-  | node -> raise (Not_allowed (string_of_node node))
+  | _env, Expression expr -> destruct_expression loc config source parents expr
+  | _env, Pattern patt -> destruct_pattern patt config source loc parents
+  | _env, node -> raise (Not_allowed (string_of_node node))

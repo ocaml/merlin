@@ -61,5 +61,5 @@ val inspect_browse_tree :
   ?disambiguate:Mbrowse.Tie_breaker.t ->
   cursor:Std.Lexing.position ->
   Longident.t ->
-  Env.t * Mbrowse.node ->
+  Mbrowse.node ->
   t option

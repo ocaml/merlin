@@ -627,8 +627,8 @@ let dispatch pipeline (type a) : a Query_protocol.t -> a = function
     let pos_end = Mpipeline.get_lexing_pos pipeline pos_end in
     let browse = Mbrowse.of_typedtree (Mtyper.get_typedtree typer) in
     let nodes = Mbrowse.enclosing pos_start browse in
-    let dump_node (_, node) =
-      let { Location.loc_start; loc_end; _ } = Mbrowse.node_loc node in
+    let dump_node ((_, node) as t) =
+      let { Location.loc_start; loc_end; _ } = Mbrowse.node_loc t in
       let l1, c1 = Lexing.split_pos loc_start in
       let l2, c2 = Lexing.split_pos loc_end in
       `List
@@ -646,7 +646,7 @@ let dispatch pipeline (type a) : a Query_protocol.t -> a = function
          - start inside the user's selection
          - finish inside the user's selection
       *)
-      List.drop_while nodes ~f:(fun (_, t) ->
+      List.drop_while nodes ~f:(fun t ->
           let { Location.loc_start; loc_end; _ } = Mbrowse.node_loc t in
           Lexing.compare_pos loc_start pos_start > 0
           || Lexing.compare_pos loc_end pos_end < 0)
@@ -655,10 +655,10 @@ let dispatch pipeline (type a) : a Query_protocol.t -> a = function
         `List (List.map nodes ~f:dump_node));
     begin match nodes with
     | [] -> raise Destruct.Nothing_to_do
-    | (_, node) :: parents ->
+    | node :: parents ->
       let source = Mpipeline.input_source pipeline in
       let config = Mpipeline.final_config pipeline in
-      Destruct.node config source node (List.map ~f:snd parents)
+      Destruct.node config source node parents
     end
   | Holes ->
     let typer = Mpipeline.typer_result pipeline in
@@ -696,16 +696,15 @@ let dispatch pipeline (type a) : a Query_protocol.t -> a = function
     let pos = Mpipeline.get_lexing_pos pipeline pos in
     let structures = Mbrowse.enclosing pos (Mbrowse.of_typedtree typedtree) in
     begin match structures with
-    | ( _,
-        (Browse_raw.Module_expr { mod_desc = Tmod_typed_hole; _ } as
-         node_for_loc) )
+    | ((_, Browse_raw.Module_expr { mod_desc = Tmod_typed_hole; _ }) as hole)
       :: (_, node)
       :: _parents ->
-      let loc = Mbrowse.node_loc node_for_loc in
+      let loc = Mbrowse.node_loc hole in
       (loc, Construct.node ~config ~keywords ?depth ~values_scope node)
-    | (_, (Browse_raw.Expression { exp_desc = Texp_typed_hole; _ } as node))
+    | ((_, (Browse_raw.Expression { exp_desc = Texp_typed_hole; _ } as node)) as
+       hole)
       :: _parents ->
-      let loc = Mbrowse.node_loc node in
+      let loc = Mbrowse.node_loc hole in
       (loc, Construct.node ~config ~keywords ?depth ~values_scope node)
     | _ :: _ -> raise Construct.Not_a_hole
     | [] -> raise No_nodes
