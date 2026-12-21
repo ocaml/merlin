@@ -126,7 +126,7 @@ let from_reconstructed ~nodes ~cursor ~verbosity exprs =
   in
 
   let get_context lident =
-    Context.inspect_browse_tree ~cursor (Longident.parse lident) [ nodes ]
+    Context.inspect_browse_tree ~cursor (Longident.parse lident) (env, node)
   in
 
   let f { Location.txt = source; loc } =

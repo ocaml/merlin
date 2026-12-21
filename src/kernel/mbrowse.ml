@@ -162,7 +162,7 @@ let of_structure str =
     | [] -> str.str_final_env
     | item :: _ -> item.str_env
   in
-  [ (env, Browse_raw.Structure str) ]
+  (env, Browse_raw.Structure str)
 
 let of_signature sg =
   let env =
@@ -170,7 +170,7 @@ let of_signature sg =
     | [] -> sg.sig_final_env
     | item :: _ -> item.sig_env
   in
-  [ (env, Browse_raw.Signature sg) ]
+  (env, Browse_raw.Signature sg)
 
 let of_typedtree = function
   | `Implementation str -> of_structure str

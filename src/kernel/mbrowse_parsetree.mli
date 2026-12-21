@@ -71,14 +71,12 @@ end
  *    foo bar (baz :: tail) <cursor>
  * asking for node from cursor position will return context of "tail".
  * Returns the matching node and all its ancestors or the empty list. *)
-val deepest_before :
-  ?disambiguate:Tie_breaker.t -> Lexing.position -> t list -> t
+val deepest_before : ?disambiguate:Tie_breaker.t -> Lexing.position -> node -> t
 
-val enclosing : ?disambiguate:Tie_breaker.t -> Lexing.position -> t list -> t
+val enclosing : ?disambiguate:Tie_breaker.t -> Lexing.position -> node -> t
 
-val range_enclosing :
-  start:Lexing.position -> stop:Lexing.position -> t list -> t
+val range_enclosing : start:Lexing.position -> stop:Lexing.position -> node -> t
 
 val of_parsetree :
   [ `Implementation of Parsetree.structure | `Interface of Parsetree.signature ] ->
-  t
+  node

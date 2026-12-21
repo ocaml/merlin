@@ -115,10 +115,8 @@ module Make (Node : Node) = struct
       in
       List.fold_left ~f ~init xs
 
-  let enclosing ?disambiguate pos roots =
-    match best_node ?disambiguate pos roots with
-    | [] -> []
-    | root -> best_node ?disambiguate pos (select_leafs pos root)
+  let enclosing ?disambiguate pos root =
+    best_node ?disambiguate pos (select_leafs pos [ root ])
 
   let deepest_before ?disambiguate pos roots =
     match enclosing ?disambiguate pos roots with

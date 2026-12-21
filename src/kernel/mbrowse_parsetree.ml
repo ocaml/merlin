@@ -16,5 +16,5 @@ module Tie_breaker = struct
 end
 
 let of_parsetree = function
-  | `Implementation str -> [ Structure str ]
-  | `Interface sg -> [ Signature sg ]
+  | `Implementation str -> Structure str
+  | `Interface sg -> Signature sg

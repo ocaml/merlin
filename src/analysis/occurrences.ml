@@ -310,7 +310,7 @@ let locs_of ~config ~env ~typer_result ~pos ~scope path =
       log ~title:"locs_of" "Cursor is on definition / declaration";
       (* We are on  a definition / declaration so we look for the node's uid  *)
       let browse = Mbrowse.of_typedtree local_defs in
-      let env, node = Mbrowse.leaf_node (Mbrowse.enclosing pos [ browse ]) in
+      let env, node = Mbrowse.leaf_node (Mbrowse.enclosing pos browse) in
       let node_uid_loc = uid_and_loc_of_node env node in
       (node_uid_loc, scope)
     | `Found { uid; location; approximated = false; _ }

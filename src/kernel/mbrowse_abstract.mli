@@ -53,15 +53,14 @@ module Make : (Node : Node) -> sig
     type t = node -> node -> tie_break option
   end
 
-  (** [enclosing], given a location and a ((list of) list of) root node, returns the
-      longest {{!t}genealogy list} where each node the location.
+  (** [enclosing], given a location and a root node, returns the longest
+      {{!t}genealogy list} where each node the location.
 
       [~disambiguate] is used whenever two sibling nodes include the
       cursor. Without it, heuristic does the choice.
 
       It is mostly used to get the nodes at the cursor position. *)
-  val enclosing :
-    ?disambiguate:Tie_breaker2.t -> Lexing.position -> node list list -> t
+  val enclosing : ?disambiguate:Tie_breaker2.t -> Lexing.position -> node -> t
 
   (** [deepest_before pos root] returns the {{!t}genealogy list} [ further_down @ [ node
       ] @ enclosing pos root] where:
@@ -80,10 +79,10 @@ module Make : (Node : Node) -> sig
       the cursor, and [further_down] is [[3; f 3]]: the deepest genealogy with
       each node ending where [node] ends. *)
   val deepest_before :
-    ?disambiguate:Tie_breaker2.t -> Lexing.position -> node list list -> t
+    ?disambiguate:Tie_breaker2.t -> Lexing.position -> node -> t
 
   (** [range_enclosing] is {!enclosing} where each node contains not only a
       position, but a whole range. *)
   val range_enclosing :
-    start:Lexing.position -> stop:Lexing.position -> node list list -> t
+    start:Lexing.position -> stop:Lexing.position -> node -> t
 end

@@ -520,7 +520,7 @@ let is_region_extractable ~start ~stop enclosing =
   | Some _ -> true
 
 let substitute ~start ~stop ?extract_name buffer structure =
-  let enclosing = Mbrowse.enclosing start [ Mbrowse.of_structure structure ] in
+  let enclosing = Mbrowse.enclosing start (Mbrowse.of_structure structure) in
   match extract_region ~start ~stop enclosing with
   | None -> raise Nothing_to_do
   | Some (expr, expr_env, toplevel_item) ->

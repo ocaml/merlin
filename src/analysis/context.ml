@@ -120,7 +120,7 @@ let inspect_expression ~cursor ~lid e : t =
 
 let inspect_browse_tree ?disambiguate ~cursor lid browse : t option =
   log ~title:"inspect_context" "current node is: [%s]"
-    (String.concat ~sep:"|" (List.map ~f:(Mbrowse.print ()) browse));
+    (Mbrowse.print () [ browse ]);
   match Mbrowse.enclosing ?disambiguate cursor browse with
   | [] ->
     log ~title:"inspect_context" "no enclosing around: %a" Lexing.print_position
@@ -128,7 +128,7 @@ let inspect_browse_tree ?disambiguate ~cursor lid browse : t option =
     Some Unknown
   | enclosings -> (
     let open Browse_raw in
-    let node = Browse_tree.of_browse enclosings in
+    let node = Browse_tree.of_browse (Mbrowse.leaf_node enclosings) in
     log ~title:"inspect_context" "current enclosing node is: %s"
       (string_of_node node.Browse_tree.t_node);
     match node.Browse_tree.t_node with

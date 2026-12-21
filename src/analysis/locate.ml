@@ -847,7 +847,7 @@ let infer_namespace ?namespaces ~pos lid browse is_label =
   | None -> (
     let context =
       let disambiguate = Mbrowse.Tie_breaker.prefer_expression in
-      Context.inspect_browse_tree ~disambiguate ~cursor:pos lid [ browse ]
+      Context.inspect_browse_tree ~disambiguate ~cursor:pos lid browse
     in
     match (context, is_label) with
     | None, _ ->
@@ -1066,8 +1066,7 @@ let get_doc ~buffer_source ~config:mconfig ~env ~local_defs ~comments ~pos =
          of declaration it is. Note that the head of the browse tree might be a node
          inside the declaration rather than the declaration itself. *)
       let declaration =
-        Mbrowse.deepest_before loc.Location.loc_start [ browse ]
-        |> List.map ~f:snd
+        Mbrowse.deepest_before loc.Location.loc_start browse |> List.map ~f:snd
       in
       let after_only =
         match declaration with
