@@ -35,6 +35,9 @@ module Make (Node : Node) = struct
   let is_focus node = has_attr ~name:"merlin.focus" node
   let leaf_node = List.hd
 
+  (** This function will output the set of all branches, each forming a
+      genealogy list of nodes with location containing the cursor. Ignores
+      hidden nodes, and prioritizes focused ones. *)
   let select_leafs pos root =
     let branches = ref [] in
     let rec select_child branch node has_selected =
@@ -44,17 +47,29 @@ module Make (Node : Node) = struct
         true)
       else has_selected
     and traverse branch =
+      (* [traverse]: Given a "genealogy list" prefix, adds to [!branches] all
+         the ways we can extend it. *)
       let node = leaf_node branch in
       if is_focus node then (
+        (* Whenever we find a focus we trim the branches found so far. Last
+           focus will win! *)
         branches := [];
-        let has_leaves = fold_node (select_child branch) node false in
+        let has_leaves =
+          (* Recursive part: Calls [traverse] on every direct child of [node]
+             that contains the cursor *)
+          fold_node (select_child branch) node false
+        in
         if not has_leaves then branches := [ branch ];
         raise Exit)
       else if not (is_hidden node) then
-        let has_leaves = fold_node (select_child branch) node false in
+        let has_leaves =
+          (* Recursive part: Calls [traverse] on every direct child of [node]
+             that contains the cursor *)
+          fold_node (select_child branch) node false
+        in
         if not has_leaves then branches := branch :: !branches
     in
-    (try traverse root with Exit -> ());
+    (try traverse [ root ] with Exit -> ());
     !branches
 
   (* Named with a 2 to avoid the epic error:
@@ -97,7 +112,9 @@ module Make (Node : Node) = struct
     (* Cursor is after both, select the closest one *)
     | _, _ -> Lexing.compare_pos l2.Location.loc_end l1.Location.loc_end
 
-  let best_node ?disambiguate pos = function
+  (** Given a list of genealogy lists, take the "best" one by comparing the
+      leafs. *)
+  let best_branch ?disambiguate pos = function
     | [] -> []
     | init :: xs ->
       let f acc x =
@@ -116,7 +133,7 @@ module Make (Node : Node) = struct
       List.fold_left ~f ~init xs
 
   let enclosing ?disambiguate pos root =
-    best_node ?disambiguate pos (select_leafs pos [ root ])
+    best_branch ?disambiguate pos (select_leafs pos root)
 
   let deepest_before ?disambiguate pos roots =
     match enclosing ?disambiguate pos roots with
