@@ -304,7 +304,7 @@ let get_stamp t = t.stamp
 
 let node_at ?disambiguate ?(skip_recovered = false) t pos_cursor =
   let node = Mbrowse.of_typedtree (get_typedtree t) in
-  log ~title:"node_at" "Node: %s" (Mbrowse.print () node);
+  log ~title:"node_at" "Node: %s" (Mbrowse.print () [ node ]);
   let rec select = function
     (* If recovery happens, the incorrect node is kept and a recovery node
        is introduced, so the node to check for recovery is the second one. *)
@@ -312,7 +312,7 @@ let node_at ?disambiguate ?(skip_recovered = false) t pos_cursor =
       -> select ancestors
     | l -> l
   in
-  match Mbrowse.deepest_before ?disambiguate pos_cursor [ node ] with
+  match Mbrowse.deepest_before ?disambiguate pos_cursor node with
   | [] -> [ (get_env t, Browse_raw.Dummy) ]
   | path when skip_recovered -> select path
   | path ->

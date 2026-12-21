@@ -51,6 +51,6 @@ jobs:
 
       - name: Check that Merlin and OCaml-LSP are co-installable
         run: |
-          opam --cli=2.1 pin --with-version=dev --no-action https://github.com/ocaml/ocaml-lsp.git#master
+          opam --cli=2.1 pin --with-version=dev --no-action https://github.com/panglesd/ocaml-lsp.git#merlin-browse-parsetree
           opam --cli=2.1 pin --with-version=5.9.1-505 --no-action .
           opam install ocaml-lsp-server --ignore-constraints-on=ocamlformat

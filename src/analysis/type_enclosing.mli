@@ -52,7 +52,7 @@ val from_nodes :
   typed_enclosings
 
 val from_reconstructed :
-  nodes:(Env.t * Browse_raw.node) list ->
+  nodes:Mbrowse.t ->
   cursor:Lexing.position ->
   verbosity:Mconfig.Verbosity.t ->
   string Location.loc list ->

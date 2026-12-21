@@ -81,8 +81,8 @@ exception Wrong_parent of string
 val node :
   Mconfig.t ->
   Msource.t ->
-  Browse_raw.node ->
-  Browse_raw.node list ->
+  Env.t * Browse_raw.node ->
+  Mbrowse.t ->
   Location.t * string
 
 val log : 'a Logger.printf

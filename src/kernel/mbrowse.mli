@@ -26,76 +26,31 @@
 
    )* }}} *)
 
-open Std
+(** The generic mbrowse algorithm, instantiated on typedtree nodes paired with
+    their environment. *)
+include Mbrowse_abstract.S with type node = Env.t * Browse_raw.node
 
-type node = Browse_raw.node
-type t = (Env.t * node) list
-
-val fold_node :
-  (Env.t -> Browse_raw.node -> 'a -> 'a) -> Env.t -> Browse_raw.node -> 'a -> 'a
-val node_loc : Browse_raw.node -> Location.t
-val node_merlin_loc : Browse_raw.node -> Location.t
-
-(** When a node is inside parenthesis or [begin ... end], the node's location
-    contains the delimiters. The locs returned by this function is the location
-    of the node inside the delimiters. In case of nesting, such as [((x))]
-    multiple locations are returned: the one for [(x)] and the one for [x]. *)
-val node_loc_stack : Browse_raw.node -> Location.t list
-
-val leaf_node : t -> Env.t * node
 val drop_leaf : t -> t option
 
-(* Navigate through tree *)
-
 module Tie_breaker : sig
-  (** Some nodes in the typedtree may share the same, non-ghost, location, while
-      being different. One example of this is let-punning:
-
-      {@ocaml[
-      let+ x in
-      ]}
-
-      Both [x] as an expression and as a pattern share the exact same location.
-
-      This module is about tie-breaking those cases to select the node that we
-      want.  *)
-
-  type tie_break = Prefer_first | Prefer_second
-
-  (** If [f : t], then [f node1 node2] answers:
-      - [Some Prefer_first] to select [node1]
-      - [Some Prefer_second] to select [node2]
-      - [None] to let the default disambiguation mechanism break the tie.
-  *)
-  type t = node -> node -> tie_break option
+  include module type of struct
+    include Tie_breaker2
+  end
 
   (** Tie-break by preferring expression over other nodes *)
   val prefer_expression : t
 end
 
-(** The deepest context inside or before the node, for instance, navigating
- * through:
- *    foo bar (baz :: tail) <cursor>
- * asking for node from cursor position will return context of "tail".
- * Returns the matching node and all its ancestors or the empty list. *)
-val deepest_before :
-  ?disambiguate:Tie_breaker.t -> Lexing.position -> t list -> t
-
 val select_open_node : t -> (Path.t * Longident.t * t) option
 
-val enclosing : ?disambiguate:Tie_breaker.t -> Lexing.position -> t list -> t
-
-val range_enclosing :
-  start:Lexing.position -> stop:Lexing.position -> t list -> t
-
-val of_structure : Typedtree.structure -> t
-val of_signature : Typedtree.signature -> t
+val of_structure : Typedtree.structure -> node
+val of_signature : Typedtree.signature -> node
 
 val of_typedtree :
   [ `Implementation of Typedtree.structure | `Interface of Typedtree.signature ] ->
-  t
+  node
 
-val node_of_binary_part : Env.t -> Cmt_format.binary_part -> node
+val node_of_binary_part : Env.t -> Cmt_format.binary_part -> Browse_raw.node
 
 (** Identify nodes introduced by recovery *)
 val is_recovered_expression : Typedtree.expression -> bool
@@ -112,5 +67,5 @@ val optional_label_sugar :
 
 (** {1 Dump} *)
 
-val print_node : unit -> node -> string
+val print_node : unit -> Browse_raw.node -> string
 val print : unit -> t -> string

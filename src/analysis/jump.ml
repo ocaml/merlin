@@ -145,7 +145,7 @@ let find_case_pos cases pos direction =
 let get typed_tree pos target =
   let roots = Mbrowse.of_typedtree typed_tree in
   let enclosings =
-    match Mbrowse.enclosing pos [ roots ] with
+    match Mbrowse.enclosing pos roots with
     | [] -> []
     | l -> List.map ~f:snd l
   in
@@ -191,7 +191,7 @@ let phrase typed_tree pos target =
   (* Select nodes around cursor.
      If the cursor is around a module expression, also search inside it. *)
   let enclosing =
-    match Mbrowse.enclosing pos [ roots ] with
+    match Mbrowse.enclosing pos roots with
     | (env, (Browse_raw.Module_expr _ as node)) :: enclosing ->
       Browse_raw.fold_node
         (fun env node enclosing -> (env, node) :: enclosing)

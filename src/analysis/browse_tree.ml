@@ -32,7 +32,7 @@ let default_loc = Location.none
 let default_env = Env.empty
 
 type t =
-  { t_node : Mbrowse.node;
+  { t_node : Browse_raw.node;
     t_loc : Location.t;
     t_env : Env.t;
     t_children : t list lazy_t
@@ -40,18 +40,18 @@ type t =
 
 let of_node ?(env = default_env) node =
   let rec one t_env t_node =
-    let t_loc = Mbrowse.node_loc t_node in
+    let t_loc = Mbrowse.node_loc (t_env, t_node) in
     let rec t = { t_node; t_env; t_loc; t_children = lazy (aux t) } in
     t
   and aux t =
     Mbrowse.fold_node
-      (fun env node acc -> one env node :: acc)
-      t.t_env t.t_node []
+      (fun (env, node) acc -> one env node :: acc)
+      (t.t_env, t.t_node) []
   in
   one (Browse_raw.node_update_env env node) node
 
 let of_browse b =
-  let env, node = Mbrowse.leaf_node b in
+  let env, node = b in
   of_node ~env node
 
 let dummy =
