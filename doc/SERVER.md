@@ -21,6 +21,8 @@ single query.
 In `server` mode, the wrapper looks for an existing server. If none are found,
 it executes a new one. Then it redirects the query to the server, wait for an
 answer and terminates.
+In `batch` mode, commands written in a file are executed in a single process,
+via either `ocamlmerlin-server batch <file>`.
 
 The editor plugin does the same work in both cases, caching & calling the
 server is transparent.
