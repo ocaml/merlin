@@ -78,12 +78,12 @@ let parse s =
 let keep_suffix =
   let rec aux = function
     | { txt = Lident str; _ } as t ->
-      if String.uncapitalize_ascii str <> str then
+      if Misc.Utf8_lexeme.is_capitalized str then
         Some (t, false)
       else
         None
     | { txt = Ldot (t, str); loc } ->
-      if String.uncapitalize_ascii str.txt <> str.txt then
+      if Misc.Utf8_lexeme.is_capitalized str.txt then
         match aux t with
         | None -> Some ({ txt = Lident str.txt; loc = str.loc }, true)
         | Some (t, is_label) -> Some ({ txt = Ldot (t, str); loc }, is_label)
