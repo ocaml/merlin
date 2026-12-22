@@ -75,6 +75,7 @@ end
 type query =
   { filename : string;
     directory : string;
+    file : string option;
     printer_width : int;
     verbosity : Verbosity.t
   }
