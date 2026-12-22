@@ -86,18 +86,38 @@ let run =
         begin
           let start_cpu = Std.time_spent () in
           let start_clock = Unix.gettimeofday () *. 1000. in
-          let config, command_args =
+          let config, input_file, command_args =
             let fails = ref [] in
+            let input_file = ref None in
+            let warning w = fails := w :: !fails in
+            let wd = Sys.getcwd () in
+            let file_spec =
+              ( "-file",
+                "<path> Read source from <path> instead of stdin",
+                Marg.param "path" (fun path acc ->
+                    input_file := Some path;
+                    acc) )
+            in
             let config, command_args =
-              Mconfig.parse_arguments ~wd:(Sys.getcwd ())
-                ~warning:(fun w -> fails := w :: !fails)
-                (List.map snd spec) raw_args Mconfig.initial command_args
+              Mconfig.parse_arguments ~wd ~warning
+                (List.map snd spec @ [ file_spec ])
+                raw_args Mconfig.initial command_args
+            in
+            let config =
+              match !input_file with
+              | Some path
+                when String.equal config.query.filename
+                       Mconfig.initial.query.filename ->
+                fst
+                  (Mconfig.parse_arguments ~wd ~warning [] [ "-filename"; path ]
+                     config ())
+              | Some _ | None -> config
             in
             let config =
               let failures = !fails @ config.merlin.failures in
               Mconfig.{ config with merlin = { config.merlin with failures } }
             in
-            (config, command_args)
+            (config, !input_file, command_args)
           in
           (* Start processing query *)
           Logger.with_log_file
@@ -109,7 +129,12 @@ let run =
               (float_of_int (60 * Mconfig.(config.merlin.cache_lifespan)))
             ();
           File_id.with_cache @@ fun () ->
-          let source = Msource.make (Misc.string_of_file stdin) in
+          let source =
+            Msource.make
+              (match input_file with
+              | None -> Misc.string_of_file stdin
+              | Some path -> In_channel.with_open_text path Misc.string_of_file)
+          in
           let pipeline = Mpipeline.make config source in
           let json =
             let class_, message =
