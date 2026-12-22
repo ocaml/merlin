@@ -6,9 +6,9 @@
   > EOF
 
   $ cat > commands.txt <<EOF
-  > ocamlmerlin server errors -filename test.ml < test.ml
-  > ocamlmerlin server type-enclosing -position '2:8' -index 0 -filename test.ml < test.ml
-  > ocamlmerlin server locate -look-for ml -position '2:8' -filename test.ml < test.ml
+  > ocamlmerlin server errors -file test.ml
+  > ocamlmerlin server type-enclosing -position '2:8' -index 0 -file test.ml
+  > ocamlmerlin server locate -look-for ml -position '2:8' -file test.ml
   > EOF
 
   $ ocamlmerlin-server batch commands.txt

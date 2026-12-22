@@ -77,21 +77,13 @@ let run_batch path =
           | None -> exit_code
           | Some "" -> loop exit_code
           | Some line ->
-            let args, file =
+            let args =
               match Std.Shell.split_command line with
-              | _merlin :: _mode :: rest -> (
-                match List.rev rest with
-                | file :: "<" :: rev_args -> (List.rev rev_args, file)
-                | _ -> failwith ("expected a command but got: " ^ line))
+              | _merlin :: _mode :: rest -> rest
               | _ -> failwith ("bad command: got " ^ line)
             in
-            let file_ic = In_channel.open_text file in
             let code =
-              Fun.protect
-                ~finally:(fun () -> In_channel.close file_ic)
-                (fun () ->
-                  New_merlin.run ~fail_on_error:true ~ic:file_ic ~new_env:None
-                    None args)
+              New_merlin.run ~fail_on_error:true ~new_env:None None args
             in
             let exit_code = if code <> 0 then code else exit_code in
             loop exit_code
