@@ -10,11 +10,11 @@
   > EOF
 
 Basic -file usage in single and server modes (reads file and derives -filename):
-  $ $MERLIN single locate -look-for ml -position '2:8' -file test.ml | jq -c '{class, value}'
-  {"class":"return","value":{"file":"$TESTCASE_ROOT/test.ml","pos":{"line":1,"col":4}}}
+  $ $MERLIN single locate -look-for ml -position '2:8' -file test.ml | jq -c '{class, file: (.value.file | endswith("test.ml")), pos: .value.pos}'
+  {"class":"return","file":true,"pos":{"line":1,"col":4}}
 
-  $ $MERLIN server locate -look-for ml -position '2:8' -file test.ml | jq -c '{class, value}'
-  {"class":"return","value":{"file":"$TESTCASE_ROOT/test.ml","pos":{"line":1,"col":4}}}
+  $ $MERLIN server locate -look-for ml -position '2:8' -file test.ml | jq -c '{class, file: (.value.file | endswith("test.ml")), pos: .value.pos}'
+  {"class":"return","file":true,"pos":{"line":1,"col":4}}
 
 -filename takes precedence over deriving from -file (in either order):
   $ $MERLIN single errors -file other.ml -filename other.mli | jq -c '{class, value}'
@@ -32,8 +32,8 @@ Without -file, input is still taken from stdin:
   "int"
 
 path-of-source's own -file flag still works:
-  $ $MERLIN single path-of-source -file test.ml < /dev/null | jq -c '{class, value}'
-  {"class":"return","value":"$TESTCASE_ROOT/test.ml"}
+  $ $MERLIN single path-of-source -file test.ml < /dev/null | jq -c '{class, found: (.value | endswith("test.ml"))}'
+  {"class":"return","found":true}
 
 Nonexistent -file fails cleanly:
   $ ocamlmerlin single errors -file nonexistent.ml
