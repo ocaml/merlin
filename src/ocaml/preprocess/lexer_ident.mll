@@ -30,6 +30,27 @@ let update_loc lexbuf file line absolute chars =
     pos_lnum = if absolute then line else pos.pos_lnum + line;
     pos_bol = pos.pos_cnum - chars;
   }
+
+let validate_ext raw_name =
+  match Misc.Utf8_lexeme.normalize raw_name with
+  | Error _ -> None
+  | Ok name ->
+    match Misc.Utf8_lexeme.validate_identifier name with
+    | Misc.Utf8_lexeme.Valid -> Some name
+    | Misc.Utf8_lexeme.Invalid_character _
+    | Misc.Utf8_lexeme.Invalid_beginning _ -> None
+
+let ident_ext raw_name =
+  match validate_ext raw_name with
+  | None -> EOL
+  | Some name ->
+    if Misc.Utf8_lexeme.is_capitalized name then UIDENT name
+    else LIDENT name
+
+let label_ext raw_name =
+  match validate_ext raw_name with
+  | Some name when not (Misc.Utf8_lexeme.is_capitalized name) -> Some name
+  | Some _ | None -> None
 }
 
 let newline = ('\013'* '\010')
@@ -37,10 +58,10 @@ let blank = [' ' '\009' '\012']
 let lowercase = ['a'-'z' '_']
 let uppercase = ['A'-'Z']
 let identchar = ['A'-'Z' 'a'-'z' '_' '\'' '0'-'9']
-let lowercase_latin1 = ['a'-'z' '\223'-'\246' '\248'-'\255' '_']
-let uppercase_latin1 = ['A'-'Z' '\192'-'\214' '\216'-'\222']
-let identchar_latin1 =
-  ['A'-'Z' 'a'-'z' '_' '\192'-'\214' '\216'-'\246' '\248'-'\255' '\'' '0'-'9']
+let utf8 = ['\192'-'\255'] ['\128'-'\191']*
+let identstart_ext = lowercase | uppercase | utf8
+let identchar_ext = identchar | utf8
+let ident_ext = identstart_ext identchar_ext*
 let symbolchar =
   ['!' '$' '%' '&' '*' '+' '-' '.' '/' ':' '<' '=' '>' '?' '@' '^' '|' '~']
 let symbolcharnopercent =
@@ -73,22 +94,26 @@ rule token = parse
       { token lexbuf }
   | "~" (lowercase identchar *) as label ':'
       { LABEL label }
-  | "~" (lowercase_latin1 identchar_latin1 *) as label ':'
-      { LABEL label }
+  | "~" (ident_ext as raw_name) ':'
+      { match label_ext raw_name with
+        | Some label -> LABEL label
+        | None -> EOL }
   | "?"
       { QUESTION }
   | "?" (lowercase identchar *) as label ':'
       { OPTLABEL label }
-  | "?" (lowercase_latin1 identchar_latin1 *) as label ':'
-      { OPTLABEL label }
+  | "?" (ident_ext as raw_name) ':'
+      { match label_ext raw_name with
+        | Some label -> OPTLABEL label
+        | None -> EOL }
   | ("let" kwdopchar dotsymbolchar *) as op { LETOP op }
   | ("and" kwdopchar dotsymbolchar *) as op { ANDOP op }
   | (lowercase identchar *) as ident
     { LIDENT ident }
-  | (lowercase_latin1 identchar_latin1 *) as ident
-    { LIDENT ident }
   | (uppercase identchar *) as ident
     { UIDENT ident }
+  | ident_ext as raw_name
+    { ident_ext raw_name }
   | "`"  { BACKQUOTE }
   | "'"  { QUOTE }
   | "("  { LPAREN }
