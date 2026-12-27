@@ -58,8 +58,11 @@ let parse_longident lid =
     | Lexer_raw.Refill k -> lexer (k ())
   in
   let lexer lexbuf = lexer (Lexer_raw.token_without_comments state lexbuf) in
-  try Some (Parser_raw.parse_any_longident lexer lexbuf)
-  with Parser_raw.Error | Lexer_raw.Error _ -> None
+  try Some (Parser_raw.parse_any_longident lexer lexbuf) with
+  | Parser_raw.Error -> None
+  | Lexer_raw.Error _ ->
+    log ~title:"parse_longident" "lexer error on %S" lid;
+    None
 
 let lookup_module name env =
   let path, md = Env.find_module_by_name name env in
