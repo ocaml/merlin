@@ -10,9 +10,8 @@
   $ errors
   "miss"
   ["Unbound module Dep"]
-TODO: This should hit the cache
   $ errors
-  "miss"
+  {"reused":1,"typed":0}
   ["Unbound module Dep"]
 
   $ cp hidden/dep.cmi visible/

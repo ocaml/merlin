@@ -120,5 +120,5 @@ val with_cmis : 'a t -> ('b -> 'c) -> 'b -> 'c
 val forall :
   found:(modname -> filepath -> string -> 'a -> bool) ->
   invalid:(modname -> filepath -> string -> 'a -> bool) ->
-  missing:(modname -> bool) ->
+  missing:(modname -> hidden_were_allowed:bool -> bool) ->
   'a t -> bool

@@ -433,7 +433,7 @@ let with_cmis penv f x =
 
 let forall ~found ~invalid ~missing t =
   Std.Hashtbl.forall t.persistent_structures (fun name -> function
-      | Missing _ -> missing name
+      | Missing { hidden_were_allowed } -> missing name ~hidden_were_allowed
       | Found (pers_struct, a) ->
         found name pers_struct.ps_filename pers_struct.ps_name a
       | Invalid (pers_struct, a) ->
