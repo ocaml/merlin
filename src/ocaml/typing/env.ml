@@ -4039,9 +4039,10 @@ let () =
 (* helper for merlin *)
 
 let check_state_consistency () =
-  let missing modname =
-    match Load_path.find_normalized (modname ^ ".cmi") with
-    | _ -> false
+  let missing modname ~hidden_were_allowed =
+    match Load_path.find_normalized_with_visibility (modname ^ ".cmi") with
+    | _, Hidden -> not hidden_were_allowed
+    | _, Visible -> false
     | exception Not_found -> true
   and present _modname filename ps_name _md =
     match Cmi_cache.get_cached_entry filename with
