@@ -6,3 +6,16 @@
 (cram
  (applies_to symlinks workdir)
  (enabled_if false))
+
+(cram
+ (applies_to copy-issue)
+ (enabled_if
+  (>= %{read:version/dune.txt} "3.26")))
+
+(subdir
+ version
+ (rule
+  (action
+   (with-stdout-to
+    dune.txt
+    (run dune --version)))))
