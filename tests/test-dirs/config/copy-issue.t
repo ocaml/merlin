@@ -24,13 +24,5 @@
   $ $MERLIN single errors -filename exe/main.ml <exe/main.ml | jq '.value'
   []
 
-FIXME: Dune should also provide a configuration for the original sources
   $ $MERLIN single errors -filename dep/dep.ml <dep/dep.ml | jq '.value'
-  [
-    {
-      "type": "config",
-      "sub": [],
-      "valid": true,
-      "message": "No config found for file dep/dep.ml. Try calling 'dune build'."
-    }
-  ]
+  []
