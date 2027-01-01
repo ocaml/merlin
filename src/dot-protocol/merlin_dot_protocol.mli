@@ -83,9 +83,44 @@ end
 
 type directive = Directive.Processed.t
 
+type source_kind = Implementation | Interface
+
+type configuration =
+  { mode : string;
+    is_default : bool;
+    kind : source_kind;
+    counterpart : string option;
+    directives : Csexp.t
+  }
+
+val configuration_directives : configuration -> directive list
+
+module Nonempty_list : sig
+  type 'a t = private { hd : 'a; tl : 'a list }
+
+  val create : 'a -> 'a list -> 'a t
+  val to_list : 'a t -> 'a list
+  val map : 'a t -> f:('a -> 'b) -> 'b t
+end
+
 type read_error = Unexpected_output of string | Csexp_parse_error of string
 
-type command = File of string | Halt | Unknown
+val configurations_to_sexp : configuration Nonempty_list.t -> Csexp.t
+
+(** Decode a nonempty configuration set with unique modes and at most one
+    default. Unknown modes and fields are accepted for forward compatibility. *)
+val configurations_of_sexp :
+  Csexp.t ->
+  (configuration Nonempty_list.t, read_error) Merlin_utils.Std.Result.t
+
+type configurations_error =
+  | Unsupported
+  | Server_error of string
+  | Protocol_error of read_error
+
+type file_configurations_request
+
+type command = File of string | File_configurations of string | Halt | Unknown
 
 module type S = sig
   type 'a io
@@ -99,10 +134,28 @@ module type S = sig
 
   val write : out_chan -> directive list -> unit io
 
+  (** [Unsupported] identifies the legacy Dune rejection of [request].
+      Malformed responses are reported as [Protocol_error], not [Unsupported]. *)
+  val read_configurations :
+    request:file_configurations_request ->
+    in_chan ->
+    ( configuration Nonempty_list.t,
+      configurations_error )
+    Merlin_utils.Std.Result.t
+    io
+
+  val write_configurations :
+    out_chan -> configuration Nonempty_list.t -> unit io
+
   module Commands : sig
     val read_input : in_chan -> command io
 
     val send_file : out_chan -> string -> unit io
+
+    (** [send_file_configurations channel path] returns the request token that
+        must be passed to [read_configurations]. *)
+    val send_file_configurations :
+      out_chan -> string -> file_configurations_request io
 
     val halt : out_chan -> unit io
   end
