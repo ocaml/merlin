@@ -168,6 +168,7 @@ end
 type query =
   { filename : string;
     directory : string;
+    file : string option;
     printer_width : int;
     verbosity : Verbosity.t
   }
@@ -176,6 +177,7 @@ let dump_query x =
   `Assoc
     [ ("filename", `String x.filename);
       ("directory", `String x.directory);
+      ("file", Json.option Json.string x.file);
       ("printer_width", `Int x.printer_width);
       ("verbosity", Verbosity.to_json x.verbosity)
     ]
@@ -690,10 +692,31 @@ let initial =
     query =
       { filename = "*buffer*";
         directory = Sys.getcwd ();
+        file = None;
         verbosity = Verbosity.default;
         printer_width = 0
       }
   }
+
+let get_name_and_directory path =
+  let path = Misc.canonicalize_filename path in
+  let filename = Filename.basename path in
+  let directory = Filename.dirname path in
+  (filename, directory)
+
+let set_filename path t =
+  let query = t.query in
+  let filename, directory = get_name_and_directory path in
+  let t = { t with query = { query with filename; directory } } in
+  Logger.with_log_file t.merlin.log_file ~sections:t.merlin.log_sections
+  @@ fun () -> get_external_config path t
+
+let set_file path t =
+  let query = t.query in
+  let file, directory = get_name_and_directory path in
+  let t = { t with query = { query with file = Some file; directory } } in
+  Logger.with_log_file t.merlin.log_file ~sections:t.merlin.log_sections
+  @@ fun () -> get_external_config path t
 
 let parse_arguments ~wd ~warning local_spec args t local =
   let_ref cwd (Some wd) @@ fun () ->
@@ -701,17 +724,13 @@ let parse_arguments ~wd ~warning local_spec args t local =
 
 let global_flags =
   [ ( "-filename",
-      marg_path (fun path t ->
-          let query = t.query in
-          let path = Misc.canonicalize_filename path in
-          let filename = Filename.basename path in
-          let directory = Filename.dirname path in
-          let t = { t with query = { query with filename; directory } } in
-          Logger.with_log_file t.merlin.log_file ~sections:t.merlin.log_sections
-          @@ fun () -> get_external_config path t),
+      marg_path set_filename,
       "<path> Path of the buffer; extension determines the kind of file \
        (interface or implementation), basename is used as name of the module \
        being definer, directory is used to resolve other relative paths" );
+    ( "-file",
+      marg_path set_file,
+      "<path> Read source from file at <path> instead of stdin." );
     ( "-dot-merlin",
       marg_path (fun dotmerlin t -> get_external_config dotmerlin t),
       "<path> Load <path> as a .merlin; if it is a directory, look for .merlin \

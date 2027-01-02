@@ -109,7 +109,12 @@ let run =
               (float_of_int (60 * Mconfig.(config.merlin.cache_lifespan)))
             ();
           File_id.with_cache @@ fun () ->
-          let source = Msource.make (Misc.string_of_file stdin) in
+          let source =
+            Msource.make
+              (match config.query.file with
+              | None -> Misc.string_of_file stdin
+              | Some path -> In_channel.with_open_text path Misc.string_of_file)
+          in
           let pipeline = Mpipeline.make config source in
           let json =
             let class_, message =
